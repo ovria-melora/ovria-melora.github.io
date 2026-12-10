@@ -544,16 +544,31 @@ main {
 }
 
 .progress {
-    height: 4px;
+    height: 5px;
     background: #d4c8b8;
     flex: 1;
     overflow: hidden;
+    cursor: pointer;
+    position: relative;
+    border-radius: 99px;
+    touch-action: pan-y;
+}
+
+.progress:hover {
+    height: 7px;
+}
+
+.progress:focus-visible {
+    outline: 2px solid var(--orange);
+    outline-offset: 5px;
 }
 
 .progress-fill {
     height: 100%;
-    width: 34%;
+    width: 0%;
     background: var(--orange);
+    border-radius: inherit;
+    pointer-events: none;
 }
 
 .time {
@@ -844,6 +859,7 @@ main {
 
 <script>
 const MELORA_API = 'https://poking.fxtun.ru';
+let meloraTracks = [];
 
 async function loadMeloraTracks() {
     const container = document.getElementById('meloraTracks');
@@ -856,14 +872,15 @@ async function loadMeloraTracks() {
         }
 
         const data = await response.json();
+        meloraTracks = Array.isArray(data.tracks) ? data.tracks : [];
         container.replaceChildren();
 
-        if (!data.tracks || data.tracks.length === 0) {
+        if (meloraTracks.length === 0) {
             container.textContent = 'В медиатеке пока нет треков.';
             return;
         }
 
-        data.tracks.forEach(track => {
+        meloraTracks.forEach(track => {
             const card = document.createElement('article');
             card.className = 'album';
 
@@ -973,17 +990,17 @@ loadMeloraTracks();
 
         <div class="controls">
             <button class="control optional">⤨</button>
-            <button class="control optional">|◀</button>
+            <button class="control optional" id="previousTrack" aria-label="Предыдущий трек" title="Предыдущий трек">|◀</button>
             <button class="control play" id="mainPlay" onclick="togglePlay()">Ⅱ</button>
-            <button class="control optional">▶|</button>
+            <button class="control optional" id="nextTrack" aria-label="Следующий трек" title="Следующий трек">▶|</button>
             <button class="control optional">⟳</button>
         </div>
 
         <div class="timeline">
-            <div class="progress">
+            <div class="progress" id="progressBar" role="slider" tabindex="0" aria-label="Позиция воспроизведения" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
                 <div class="progress-fill"></div>
             </div>
-            <span class="time">1:12 / 3:24</span>
+            <span class="time">0:00 / 0:00</span>
         </div>
 
     </div>
@@ -1014,6 +1031,8 @@ const artistName = document.getElementById('artistName');
 const trackCover = document.querySelector('.now-playing img');
 const progressFill = document.querySelector('.progress-fill');
 const timeDisplay = document.querySelector('.time');
+const progressBar = document.getElementById('progressBar');
+let currentTrackIndex = -1;
 
 function notify(message) {
     toast.textContent = message;
@@ -1043,6 +1062,8 @@ async function playTrack(track, artist) {
         notify('Этот демонстрационный релиз пока не подключён.');
         return;
     }
+
+    currentTrackIndex = meloraTracks.findIndex(item => String(item.id) === String(track.id));
 
     trackName.textContent = track.title || 'Без названия';
     artistName.textContent = track.artist || 'Неизвестный исполнитель';
@@ -1086,24 +1107,108 @@ async function togglePlay() {
     updatePlayButton();
 }
 
-audio.addEventListener('timeupdate', () => {
+function updateTimeline() {
     const current = audio.currentTime;
     const duration = audio.duration;
+    const percentage = Number.isFinite(duration) && duration > 0
+        ? (current / duration) * 100
+        : 0;
 
-    if (Number.isFinite(duration) && duration > 0) {
-        progressFill.style.width = `${(current / duration) * 100}%`;
-    }
-
+    progressFill.style.width = `${percentage}%`;
+    progressBar.setAttribute('aria-valuenow', String(Math.round(percentage)));
     timeDisplay.textContent = `${formatTime(current)} / ${formatTime(duration)}`;
+}
+
+audio.addEventListener('timeupdate', updateTimeline);
+audio.addEventListener('loadedmetadata', updateTimeline);
+audio.addEventListener('durationchange', updateTimeline);
+
+function seekToPosition(clientX) {
+    if (!Number.isFinite(audio.duration) || audio.duration <= 0) return;
+
+    const bounds = progressBar.getBoundingClientRect();
+    const ratio = Math.max(0, Math.min(1, (clientX - bounds.left) / bounds.width));
+    audio.currentTime = ratio * audio.duration;
+    updateTimeline();
+}
+
+let isSeeking = false;
+
+progressBar.addEventListener('pointerdown', event => {
+    isSeeking = true;
+    progressBar.setPointerCapture(event.pointerId);
+    seekToPosition(event.clientX);
 });
 
-audio.addEventListener('loadedmetadata', () => {
-    timeDisplay.textContent = `0:00 / ${formatTime(audio.duration)}`;
+progressBar.addEventListener('pointermove', event => {
+    if (isSeeking) seekToPosition(event.clientX);
+});
+
+progressBar.addEventListener('pointerup', event => {
+    if (!isSeeking) return;
+    seekToPosition(event.clientX);
+    isSeeking = false;
+    if (progressBar.hasPointerCapture(event.pointerId)) {
+        progressBar.releasePointerCapture(event.pointerId);
+    }
+});
+
+progressBar.addEventListener('pointercancel', () => {
+    isSeeking = false;
+});
+
+progressBar.addEventListener('keydown', event => {
+    if (!Number.isFinite(audio.duration) || audio.duration <= 0) return;
+
+    if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+        event.preventDefault();
+        const direction = event.key === 'ArrowRight' ? 1 : -1;
+        audio.currentTime = Math.max(0, Math.min(audio.duration, audio.currentTime + direction * 5));
+        updateTimeline();
+    } else if (event.key === 'Home') {
+        audio.currentTime = 0;
+        updateTimeline();
+    } else if (event.key === 'End') {
+        audio.currentTime = audio.duration;
+        updateTimeline();
+    }
+});
+
+function switchTrack(direction) {
+    if (!meloraTracks.length) {
+        notify('Список треков ещё не загружен.');
+        return;
+    }
+
+    let nextIndex;
+    if (currentTrackIndex === -1) {
+        nextIndex = direction > 0 ? 0 : meloraTracks.length - 1;
+    } else {
+        nextIndex = (currentTrackIndex + direction + meloraTracks.length) % meloraTracks.length;
+    }
+
+    playTrack(meloraTracks[nextIndex]);
+}
+
+document.getElementById('previousTrack').addEventListener('click', () => {
+    if (audio.currentTime > 3) {
+        audio.currentTime = 0;
+        updateTimeline();
+        return;
+    }
+    switchTrack(-1);
+});
+
+document.getElementById('nextTrack').addEventListener('click', () => {
+    switchTrack(1);
 });
 
 audio.addEventListener('play', updatePlayButton);
 audio.addEventListener('pause', updatePlayButton);
-audio.addEventListener('ended', updatePlayButton);
+audio.addEventListener('ended', () => {
+    updatePlayButton();
+    updateTimeline();
+});
 
 audio.addEventListener('error', () => {
     updatePlayButton();
