@@ -1,4 +1,4 @@
-
+```html
 <!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -312,7 +312,7 @@ main {
 
 .albums {
     display: grid;
-    grid-template-columns: 1.05fr 1fr .78fr 1.05fr .72fr;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 19px;
     align-items: start;
 }
@@ -333,10 +333,6 @@ main {
     display: block;
     margin-bottom: 9px;
     filter: saturate(.7);
-}
-
-.album:nth-child(3) img {
-    aspect-ratio: .82;
 }
 
 .album h3 {
@@ -1061,3 +1057,4 @@ document.querySelectorAll('.circle-button').forEach(button => {
 
 </body>
 </html>
+```
