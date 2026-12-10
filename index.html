@@ -809,23 +809,24 @@ main {
 <section class="hero">
 
     <img class="hero-image"
-         src="https://images.unsplash.com/photo-1470225620780-dba8ba36b745?w=1000"
-         alt="Музыкальный релиз">
+         id="featuredCover"
+         src="https://poking.fxtun.ru/tracks/17/cover"
+         alt="Обложка «Дрянные Девчонки»">
 
     <div class="hero-copy">
         <div class="eyebrow">Новый релиз</div>
 
-        <h1>new<br>horizons</h1>
+        <h1>Дрянные<br>Девчонки</h1>
 
-        <div class="hero-artist">THE SOLARIS</div>
+        <div class="hero-artist">МЕЙБИ БЕЙБИ</div>
 
         <p class="hero-description">
-            Погружение в атмосферу бесконечного лета.
+            24 ноября 2026
         </p>
 
         <div class="hero-actions">
-            <button class="play-round" onclick="playTrack('new horizons','The Solaris')">▶</button>
-            <span class="duration">3:24</span>
+            <button class="play-round" id="featuredPlay" aria-label="Воспроизвести Дрянные Девчонки">▶</button>
+            <span class="duration">2:11</span>
         </div>
     </div>
 
@@ -873,6 +874,17 @@ async function loadMeloraTracks() {
 
         const data = await response.json();
         meloraTracks = Array.isArray(data.tracks) ? data.tracks : [];
+
+        const featuredCover = document.getElementById('featuredCover');
+        const featuredTrack = meloraTracks.find(
+            track => String(track.id) === '17'
+        );
+
+        if (featuredTrack && featuredCover) {
+            featuredCover.src = `${MELORA_API}/tracks/17/cover`;
+            featuredCover.alt = 'Обложка «Дрянные Девчонки»';
+        }
+
         container.replaceChildren();
 
         if (meloraTracks.length === 0) {
@@ -1057,13 +1069,14 @@ function updatePlayButton() {
 }
 
 async function playTrack(track, artist) {
-    // The hero banner is still a visual demo and has no matching track in the API.
     if (!track || typeof track !== 'object' || track.id == null) {
-        notify('Этот демонстрационный релиз пока не подключён.');
+        notify('Этот трек не найден в медиатеке.');
         return;
     }
 
-    currentTrackIndex = meloraTracks.findIndex(item => String(item.id) === String(track.id));
+    currentTrackIndex = meloraTracks.findIndex(
+        item => String(item.id) === String(track.id)
+    );
 
     trackName.textContent = track.title || 'Без названия';
     artistName.textContent = track.artist || 'Неизвестный исполнитель';
@@ -1106,6 +1119,33 @@ async function togglePlay() {
 
     updatePlayButton();
 }
+
+/* КНОПКА БАННЕРА */
+
+document.getElementById('featuredPlay').addEventListener('click', () => {
+    const track = meloraTracks.find(
+        item => String(item.id) === '17'
+    );
+
+    if (!track) {
+        notify('Трек «Дрянные Девчонки» не найден в медиатеке.');
+        return;
+    }
+
+    const index = meloraTracks.findIndex(
+        item => String(item.id) === '17'
+    );
+
+    if (currentTrackIndex === index && audio.src) {
+        if (audio.ended) {
+            audio.currentTime = 0;
+        }
+
+        togglePlay();
+    } else {
+        playTrack(track);
+    }
+});
 
 function updateTimeline() {
     const current = audio.currentTime;
