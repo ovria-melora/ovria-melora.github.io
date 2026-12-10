@@ -1,4 +1,3 @@
-```html
 <!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -857,7 +856,6 @@ async function loadMeloraTracks() {
         }
 
         const data = await response.json();
-
         container.replaceChildren();
 
         if (!data.tracks || data.tracks.length === 0) {
@@ -872,29 +870,6 @@ async function loadMeloraTracks() {
             card.addEventListener('click', () => {
                 playTrack(track);
             });
-
-            const cover = document.createElement('img');
-            cover.src = `${MELORA_API}/tracks/${track.id}/cover`;
-            cover.alt = track.title;
-            cover.loading = 'lazy';
-
-            const title = document.createElement('h3');
-            title.textContent = track.title;
-
-            const artist = document.createElement('p');
-            artist.textContent = track.artist;
-
-            card.append(cover, title, artist);
-            container.appendChild(card);
-        });
-
-    } catch (error) {
-        console.error('Melora API:', error);
-        container.textContent = 'Не удалось загрузить музыку.';
-    }
-}
-
-loadMeloraTracks();
 
             const cover = document.createElement('img');
             cover.src = `${MELORA_API}/tracks/${track.id}/cover`;
@@ -1029,34 +1004,111 @@ loadMeloraTracks();
 <script>
 const toast = document.getElementById('toast');
 let toastTimer;
-let playing = true;
+
+const audio = new Audio();
+audio.preload = 'metadata';
+
+const playButton = document.getElementById('mainPlay');
+const trackName = document.getElementById('trackName');
+const artistName = document.getElementById('artistName');
+const trackCover = document.querySelector('.now-playing img');
+const progressFill = document.querySelector('.progress-fill');
+const timeDisplay = document.querySelector('.time');
 
 function notify(message) {
     toast.textContent = message;
     toast.classList.add('show');
 
     clearTimeout(toastTimer);
-
     toastTimer = setTimeout(() => {
         toast.classList.remove('show');
     }, 2200);
 }
 
-function playTrack(title, artist) {
-    document.getElementById('trackName').textContent = title;
-    document.getElementById('artistName').textContent = artist;
+function formatTime(seconds) {
+    if (!Number.isFinite(seconds)) return '0:00';
 
-    notify('Выбрано: ' + title + '. Аудио пока не подключено.');
+    const minutes = Math.floor(seconds / 60);
+    const remaining = Math.floor(seconds % 60);
+    return `${minutes}:${String(remaining).padStart(2, '0')}`;
 }
 
-function togglePlay() {
-    playing = !playing;
-
-    document.getElementById('mainPlay').textContent =
-        playing ? 'Ⅱ' : '▶';
-
-    notify(playing ? 'Воспроизведение' : 'Пауза');
+function updatePlayButton() {
+    playButton.textContent = audio.paused ? '▶' : 'Ⅱ';
 }
+
+async function playTrack(track, artist) {
+    // The hero banner is still a visual demo and has no matching track in the API.
+    if (!track || typeof track !== 'object' || track.id == null) {
+        notify('Этот демонстрационный релиз пока не подключён.');
+        return;
+    }
+
+    trackName.textContent = track.title || 'Без названия';
+    artistName.textContent = track.artist || 'Неизвестный исполнитель';
+    trackCover.src = `${MELORA_API}/tracks/${track.id}/cover`;
+    trackCover.alt = track.title || 'Обложка трека';
+
+    audio.pause();
+    audio.src = `${MELORA_API}/tracks/${track.id}/audio`;
+    audio.load();
+
+    progressFill.style.width = '0%';
+    timeDisplay.textContent = '0:00 / 0:00';
+
+    try {
+        await audio.play();
+    } catch (error) {
+        console.error('Ошибка воспроизведения:', error);
+        notify('Не удалось запустить трек. Проверь доступность аудиосервера.');
+    }
+
+    updatePlayButton();
+}
+
+async function togglePlay() {
+    if (!audio.src) {
+        notify('Сначала выбери трек из медиатеки.');
+        return;
+    }
+
+    try {
+        if (audio.paused) {
+            await audio.play();
+        } else {
+            audio.pause();
+        }
+    } catch (error) {
+        console.error('Ошибка плеера:', error);
+        notify('Не удалось продолжить воспроизведение.');
+    }
+
+    updatePlayButton();
+}
+
+audio.addEventListener('timeupdate', () => {
+    const current = audio.currentTime;
+    const duration = audio.duration;
+
+    if (Number.isFinite(duration) && duration > 0) {
+        progressFill.style.width = `${(current / duration) * 100}%`;
+    }
+
+    timeDisplay.textContent = `${formatTime(current)} / ${formatTime(duration)}`;
+});
+
+audio.addEventListener('loadedmetadata', () => {
+    timeDisplay.textContent = `0:00 / ${formatTime(audio.duration)}`;
+});
+
+audio.addEventListener('play', updatePlayButton);
+audio.addEventListener('pause', updatePlayButton);
+audio.addEventListener('ended', updatePlayButton);
+
+audio.addEventListener('error', () => {
+    updatePlayButton();
+    notify('Не удалось загрузить аудиофайл.');
+});
 
 document.querySelectorAll('nav button').forEach(button => {
     button.addEventListener('click', () => {
@@ -1076,8 +1128,9 @@ document.querySelectorAll('.circle-button').forEach(button => {
         notify('Другие релизы скоро появятся');
     });
 });
+
+updatePlayButton();
 </script>
 
 </body>
 </html>
-```
