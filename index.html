@@ -841,40 +841,65 @@ main {
         <button class="see-all">Показать всё →</button>
     </div>
 
-    <div class="albums">
-
-        <article class="album" onclick="playTrack('Vellum','Dreamless')">
-            <img src="https://images.unsplash.com/photo-1518837695005-2083093ee35b?w=500">
-            <h3>Vellum</h3>
-            <p>Dreamless</p>
-        </article>
-
-        <article class="album" onclick="playTrack('Параллели','lumen.')">
-            <img src="https://images.unsplash.com/photo-1519681393784-d120267933ba?w=500">
-            <h3>Параллели</h3>
-            <p>lumen.</p>
-        </article>
-
-        <article class="album" onclick="playTrack('Горизонт','static room')">
-            <img src="https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?w=500">
-            <h3>Горизонт</h3>
-            <p>static room</p>
-        </article>
-
-        <article class="album" onclick="playTrack('Midnight Tapes','the archive')">
-            <img src="https://images.unsplash.com/photo-1461360370896-922624d12aa1?w=500">
-            <h3>Midnight Tapes</h3>
-            <p>the archive</p>
-        </article>
-
-        <article class="album" onclick="playTrack('Не уходи','shyfox')">
-            <img src="https://images.unsplash.com/photo-1501004318641-b39e6451bec6?w=500">
-            <h3>Не уходи</h3>
-            <p>shyfox</p>
-        </article>
-
+    <div class="albums" id="meloraTracks">
+        <p>Загружаем музыку...</p>
     </div>
+
 </section>
+
+<script>
+const MELORA_API = 'https://poking.fxtun.ru';
+
+async function loadMeloraTracks() {
+    const container = document.getElementById('meloraTracks');
+
+    try {
+        const response = await fetch(`${MELORA_API}/tracks`);
+
+        if (!response.ok) {
+            throw new Error(`Ошибка API: ${response.status}`);
+        }
+
+        const data = await response.json();
+
+        container.replaceChildren();
+
+        if (!data.tracks || data.tracks.length === 0) {
+            container.textContent = 'В медиатеке пока нет треков.';
+            return;
+        }
+
+        data.tracks.forEach(track => {
+            const card = document.createElement('article');
+            card.className = 'album';
+
+            card.addEventListener('click', () => {
+                playTrack(track.title, track.artist);
+            });
+
+            const cover = document.createElement('img');
+            cover.src = `${MELORA_API}/tracks/${track.id}/cover`;
+            cover.alt = track.title;
+            cover.loading = 'lazy';
+
+            const title = document.createElement('h3');
+            title.textContent = track.title;
+
+            const artist = document.createElement('p');
+            artist.textContent = track.artist;
+
+            card.append(cover, title, artist);
+            container.appendChild(card);
+        });
+
+    } catch (error) {
+        console.error('Melora API:', error);
+        container.textContent = 'Не удалось загрузить музыку.';
+    }
+}
+
+loadMeloraTracks();
+</script>
 
 <aside class="editorial">
 
