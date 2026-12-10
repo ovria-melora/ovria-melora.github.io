@@ -870,8 +870,31 @@ async function loadMeloraTracks() {
             card.className = 'album';
 
             card.addEventListener('click', () => {
-                playTrack(track.title, track.artist);
+                playTrack(track);
             });
+
+            const cover = document.createElement('img');
+            cover.src = `${MELORA_API}/tracks/${track.id}/cover`;
+            cover.alt = track.title;
+            cover.loading = 'lazy';
+
+            const title = document.createElement('h3');
+            title.textContent = track.title;
+
+            const artist = document.createElement('p');
+            artist.textContent = track.artist;
+
+            card.append(cover, title, artist);
+            container.appendChild(card);
+        });
+
+    } catch (error) {
+        console.error('Melora API:', error);
+        container.textContent = 'Не удалось загрузить музыку.';
+    }
+}
+
+loadMeloraTracks();
 
             const cover = document.createElement('img');
             cover.src = `${MELORA_API}/tracks/${track.id}/cover`;
