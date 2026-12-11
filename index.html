@@ -154,7 +154,8 @@
     border: 1px solid var(--line);
     border-radius: 50%;
     background: transparent;
-    font-size: 24px;
+    display: grid;
+    place-items: center;
 }
 .fs-close:hover {
     background: var(--black);
@@ -1262,7 +1263,11 @@ loadMeloraTracks();
 </footer>
 
 <section class="fullscreen" id="fullscreen" aria-hidden="true">
-    <button class="fs-close" id="fsClose" aria-label="Свернуть">⌄</button>
+    <button class="fs-close" id="fsClose" aria-label="Свернуть">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <polyline points="5 9 12 16 19 9"/>
+    </svg>
+</button>
 
     <div class="fs-left">
         <img class="fs-cover" id="fsCover" alt="">
