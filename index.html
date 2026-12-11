@@ -11,6 +11,117 @@
 <style>
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap');
 
+    /* COVER BUTTON */
+.cover-open {
+    position: relative;
+    display: block;
+    padding: 0;
+    border: none;
+    background: none;
+    line-height: 0;
+    flex-shrink: 0;
+}
+.cover-icon {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    background: rgba(23,22,19,.5);
+    color: #fff;
+    font-size: 22px;
+    opacity: 0;
+    transition: opacity .2s;
+}
+.cover-open:hover .cover-icon,
+.cover-open:focus-visible .cover-icon { opacity: 1; }
+
+/* FULLSCREEN PLAYER */
+.fullscreen {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    background: var(--fs-bg, #2b2420);
+    color: #fff;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 22px;
+    transform: translateY(100%);
+    visibility: hidden;
+    transition: transform .4s ease, background-color .6s ease, visibility 0s .4s;
+}
+.fullscreen.open {
+    transform: translateY(0);
+    visibility: visible;
+    transition: transform .4s ease, background-color .6s ease, visibility 0s;
+}
+.fs-close {
+    position: absolute;
+    top: 30px;
+    right: 40px;
+    width: 48px;
+    height: 48px;
+    border: none;
+    border-radius: 50%;
+    background: rgba(255,255,255,.15);
+    color: #fff;
+    font-size: 26px;
+}
+.fs-close:hover { background: rgba(255,255,255,.28); }
+.fs-cover {
+    width: min(400px, 70vw, 45vh);
+    aspect-ratio: 1;
+    object-fit: cover;
+    border-radius: 6px;
+    box-shadow: 0 12px 40px rgba(0,0,0,.35);
+}
+.fs-info { text-align: center; }
+.fs-title-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+}
+.fs-title-row h2 { font-size: 20px; font-weight: 600; }
+.fs-title-row .age-mark {
+    background: rgba(255,255,255,.85);
+    color: #171613;
+}
+.fs-info p { margin-top: 6px; color: rgba(255,255,255,.65); font-size: 16px; }
+.fs-timeline {
+    width: min(400px, 70vw);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 12px;
+    color: rgba(255,255,255,.65);
+}
+.fs-progress {
+    height: 5px;
+    background: rgba(255,255,255,.25);
+    border-radius: 99px;
+    overflow: hidden;
+    cursor: pointer;
+}
+.fs-fill { height: 100%; width: 0; background: #fff; }
+.fs-timeline span { align-self: flex-end; }
+.fs-controls { display: flex; align-items: center; gap: 28px; }
+.fs-controls button {
+    border: none;
+    background: none;
+    color: #fff;
+    font-size: 22px;
+}
+.fs-controls .fs-play {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: #fff;
+    color: #171613;
+    font-size: 20px;
+}
+
 :root {
     --bg: #f3ebdf;
     --black: #171613;
@@ -1060,7 +1171,10 @@ loadMeloraTracks();
 <footer class="player">
 
     <div class="now-playing">
-        <img src="https://images.unsplash.com/photo-1470225620780-dba8ba36b745?w=150">
+        <button class="cover-open" id="openFull" aria-label="На весь экран" title="На весь экран">
+    <img src="https://images.unsplash.com/photo-1470225620780-dba8ba36b745?w=150" alt="">
+    <span class="cover-icon">⤢</span>
+</button>
         <div>
             <div class="player-title-row">
                 <h4 id="trackName">new horizons</h4>
@@ -1098,7 +1212,32 @@ loadMeloraTracks();
 
 </footer>
 
-<div class="toast" id="toast">
+<section class="fullscreen" id="fullscreen" aria-hidden="true">
+    <button class="fs-close" id="fsClose" aria-label="Свернуть">⌄</button>
+
+    <img class="fs-cover" id="fsCover" alt="">
+
+    <div class="fs-info">
+        <div class="fs-title-row">
+            <h2 id="fsTitle"></h2>
+            <span class="age-mark" id="fsAge" hidden>18+</span>
+        </div>
+        <p id="fsArtist"></p>
+    </div>
+
+    <div class="fs-timeline">
+        <div class="fs-progress" id="fsProgress"><div class="fs-fill" id="fsFill"></div></div>
+        <span id="fsTime">0:00 / 0:00</span>
+    </div>
+
+    <div class="fs-controls">
+        <button id="fsPrev" aria-label="Предыдущий трек">|◀</button>
+        <button id="fsPlay" class="fs-play" aria-label="Пауза/play">▶</button>
+        <button id="fsNext" aria-label="Следующий трек">▶|</button>
+    </div>
+</section>
+    
+    <div class="toast" id="toast">
     Воспроизведение пока не подключено
 </div>
 
@@ -1351,6 +1490,92 @@ document.querySelectorAll('.circle-button').forEach(button => {
 });
 
 updatePlayButton();
+</script>
+
+    <script>
+const fsEl = document.getElementById('fullscreen');
+const fsCover = document.getElementById('fsCover');
+const fsTitle = document.getElementById('fsTitle');
+const fsArtist = document.getElementById('fsArtist');
+const fsAge = document.getElementById('fsAge');
+const fsFill = document.getElementById('fsFill');
+const fsTime = document.getElementById('fsTime');
+const fsPlay = document.getElementById('fsPlay');
+const fsProgress = document.getElementById('fsProgress');
+const FS_FALLBACK = '#2b2420';
+
+function setFsColor(src) {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+        try {
+            const c = document.createElement('canvas');
+            c.width = c.height = 16;
+            const ctx = c.getContext('2d');
+            ctx.drawImage(img, 0, 0, 16, 16);
+            const d = ctx.getImageData(0, 0, 16, 16).data;
+            let r = 0, g = 0, b = 0, n = d.length / 4;
+            for (let i = 0; i < d.length; i += 4) {
+                r += d[i]; g += d[i + 1]; b += d[i + 2];
+            }
+            // затемняем, чтобы белый текст всегда читался
+            const k = 0.4 / n;
+            fsEl.style.setProperty('--fs-bg',
+                `rgb(${Math.round(r * k)}, ${Math.round(g * k)}, ${Math.round(b * k)})`);
+        } catch (e) {
+            fsEl.style.setProperty('--fs-bg', FS_FALLBACK);
+        }
+    };
+    img.onerror = () => fsEl.style.setProperty('--fs-bg', FS_FALLBACK);
+    img.src = src;
+}
+
+function syncFullscreen() {
+    fsTitle.textContent = trackName.textContent;
+    fsArtist.textContent = artistName.textContent;
+    fsAge.hidden = playerAgeMark.hidden;
+    fsFill.style.width = progressFill.style.width || '0%';
+    fsTime.textContent = timeDisplay.textContent;
+    fsPlay.textContent = audio.paused ? '▶' : 'Ⅱ';
+
+    if (fsCover.dataset.src !== trackCover.src) {
+        fsCover.dataset.src = trackCover.src;
+        fsCover.src = trackCover.src;
+        setFsColor(trackCover.src);
+    }
+}
+
+function openFullscreen() {
+    syncFullscreen();
+    fsEl.classList.add('open');
+    fsEl.setAttribute('aria-hidden', 'false');
+}
+
+function closeFullscreen() {
+    fsEl.classList.remove('open');
+    fsEl.setAttribute('aria-hidden', 'true');
+}
+
+document.getElementById('openFull').addEventListener('click', openFullscreen);
+document.getElementById('fsClose').addEventListener('click', closeFullscreen);
+document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') closeFullscreen();
+});
+
+fsPlay.addEventListener('click', togglePlay);
+document.getElementById('fsPrev').addEventListener('click', () => document.getElementById('previousTrack').click());
+document.getElementById('fsNext').addEventListener('click', () => document.getElementById('nextTrack').click());
+
+fsProgress.addEventListener('click', e => {
+    if (!Number.isFinite(audio.duration) || audio.duration <= 0) return;
+    const b = fsProgress.getBoundingClientRect();
+    audio.currentTime = Math.max(0, Math.min(1, (e.clientX - b.left) / b.width)) * audio.duration;
+});
+
+['loadstart', 'timeupdate', 'play', 'pause', 'loadedmetadata', 'ended']
+    .forEach(ev => audio.addEventListener(ev, syncFullscreen));
+
+syncFullscreen();
 </script>
 
 </body>
