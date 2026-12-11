@@ -1305,6 +1305,11 @@ loadMeloraTracks();
 const toast = document.getElementById('toast');
 let toastTimer;
 
+    const ICONS = {
+    play:  '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>',
+    pause: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>'
+};
+
 const audio = new Audio();
 audio.preload = 'metadata';
 
@@ -1337,7 +1342,8 @@ function formatTime(seconds) {
 }
 
 function updatePlayButton() {
-    playButton.textContent = audio.paused ? '▶' : 'Ⅱ';
+    function updatePlayButton() {
+    playButton.innerHTML = audio.paused ? ICONS.play : ICONS.pause;
 }
 
 async function playTrack(track, artist) {
@@ -1591,19 +1597,7 @@ function setFsColor(src) {
 }
 
 function syncFullscreen() {
-    fsTitle.textContent = trackName.textContent;
-    fsArtist.textContent = artistName.textContent;
-    fsAge.hidden = playerAgeMark.hidden;
-    fsFill.style.width = progressFill.style.width || '0%';
-    fsTime.textContent = timeDisplay.textContent;
-    fsPlay.textContent = audio.paused ? '▶' : 'Ⅱ';
-
-    if (fsCover.dataset.src !== trackCover.src) {
-        fsCover.dataset.src = trackCover.src;
-        fsCover.src = trackCover.src;
-        setFsColor(trackCover.src);
-    }
-}
+    fsPlay.innerHTML = audio.paused ? ICONS.play : ICONS.pause;
 
 function openFullscreen() {
     syncFullscreen();
