@@ -40,86 +40,135 @@
     position: fixed;
     inset: 0;
     z-index: 30;
-    background: var(--fs-bg, #2b2420);
-    color: #fff;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 22px;
+    background: var(--bg);
+    color: var(--black);
+    display: grid;
+    grid-template-columns: 1fr 1fr;
     transform: translateY(100%);
     visibility: hidden;
-    transition: transform .4s ease, background-color .6s ease, visibility 0s .4s;
+    transition: transform .4s ease, visibility 0s .4s;
 }
 .fullscreen.open {
     transform: translateY(0);
     visibility: visible;
-    transition: transform .4s ease, background-color .6s ease, visibility 0s;
+    transition: transform .4s ease, visibility 0s;
 }
-.fs-close {
-    position: absolute;
-    top: 30px;
-    right: 40px;
-    width: 48px;
-    height: 48px;
-    border: none;
-    border-radius: 50%;
-    background: rgba(255,255,255,.15);
-    color: #fff;
-    font-size: 26px;
+.fs-left {
+    background: var(--fs-bg, #2b2420);
+    display: grid;
+    place-items: center;
+    transition: background-color .6s ease;
 }
-.fs-close:hover { background: rgba(255,255,255,.28); }
 .fs-cover {
-    width: min(400px, 70vw, 45vh);
+    width: min(440px, 75%, 60vh);
     aspect-ratio: 1;
     object-fit: cover;
-    border-radius: 6px;
-    box-shadow: 0 12px 40px rgba(0,0,0,.35);
+    box-shadow: 0 16px 40px rgba(0,0,0,.35);
 }
-.fs-info { text-align: center; }
+.fs-right {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 26px;
+    padding: 0 9%;
+}
+.fs-eyebrow {
+    color: var(--orange);
+    font-size: 14px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+.fs-eyebrow::after {
+    content: '';
+    height: 1px;
+    background: var(--line);
+    flex: 1;
+}
 .fs-title-row {
     display: flex;
     align-items: center;
-    justify-content: center;
-    gap: 10px;
+    gap: 14px;
 }
-.fs-title-row h2 { font-size: 20px; font-weight: 600; }
-.fs-title-row .age-mark {
-    background: rgba(255,255,255,.85);
-    color: #171613;
+.fs-title-row h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(32px, 4vw, 56px);
+    font-weight: 600;
+    line-height: 1.05;
 }
-.fs-info p { margin-top: 6px; color: rgba(255,255,255,.65); font-size: 16px; }
+.fs-info p {
+    margin-top: 14px;
+    font-size: 14px;
+    letter-spacing: 5px;
+    text-transform: uppercase;
+}
 .fs-timeline {
-    width: min(400px, 70vw);
     display: flex;
     flex-direction: column;
     gap: 8px;
     font-size: 12px;
-    color: rgba(255,255,255,.65);
+    color: var(--gray);
 }
 .fs-progress {
     height: 5px;
-    background: rgba(255,255,255,.25);
+    background: #d4c8b8;
     border-radius: 99px;
     overflow: hidden;
     cursor: pointer;
 }
-.fs-fill { height: 100%; width: 0; background: #fff; }
+.fs-fill {
+    height: 100%;
+    width: 0;
+    background: var(--orange);
+}
 .fs-timeline span { align-self: flex-end; }
-.fs-controls { display: flex; align-items: center; gap: 28px; }
+.fs-controls {
+    display: flex;
+    align-items: center;
+    gap: 28px;
+}
 .fs-controls button {
     border: none;
     background: none;
-    color: #fff;
     font-size: 22px;
 }
+.fs-controls button:hover { color: var(--orange); }
 .fs-controls .fs-play {
     width: 56px;
     height: 56px;
     border-radius: 50%;
-    background: #fff;
-    color: #171613;
+    background: var(--orange);
+    color: #fff;
     font-size: 20px;
+}
+.fs-controls .fs-play:hover { color: #fff; }
+.fs-close {
+    position: absolute;
+    top: 28px;
+    right: 36px;
+    z-index: 2;
+    width: 44px;
+    height: 44px;
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    background: transparent;
+    font-size: 24px;
+}
+.fs-close:hover {
+    background: var(--black);
+    color: var(--bg);
+}
+
+@media (max-width: 800px) {
+    .fullscreen {
+        grid-template-columns: 1fr;
+        grid-template-rows: 42% 1fr;
+    }
+    .fs-cover { width: min(220px, 60%); }
+    .fs-right { padding: 24px 24px 0; gap: 18px; justify-content: flex-start; }
+    .fs-close { top: 14px; right: 14px; background: rgba(243,235,223,.85); }
 }
 
 :root {
@@ -1215,25 +1264,31 @@ loadMeloraTracks();
 <section class="fullscreen" id="fullscreen" aria-hidden="true">
     <button class="fs-close" id="fsClose" aria-label="Свернуть">⌄</button>
 
-    <img class="fs-cover" id="fsCover" alt="">
+    <div class="fs-left">
+        <img class="fs-cover" id="fsCover" alt="">
+    </div>
 
-    <div class="fs-info">
-        <div class="fs-title-row">
-            <h2 id="fsTitle"></h2>
-            <span class="age-mark" id="fsAge" hidden>18+</span>
+    <div class="fs-right">
+        <div class="fs-eyebrow">Сейчас играет</div>
+
+        <div class="fs-info">
+            <div class="fs-title-row">
+                <h2 id="fsTitle"></h2>
+                <span class="age-mark" id="fsAge" hidden>18+</span>
+            </div>
+            <p id="fsArtist"></p>
         </div>
-        <p id="fsArtist"></p>
-    </div>
 
-    <div class="fs-timeline">
-        <div class="fs-progress" id="fsProgress"><div class="fs-fill" id="fsFill"></div></div>
-        <span id="fsTime">0:00 / 0:00</span>
-    </div>
+        <div class="fs-timeline">
+            <div class="fs-progress" id="fsProgress"><div class="fs-fill" id="fsFill"></div></div>
+            <span id="fsTime">0:00 / 0:00</span>
+        </div>
 
-    <div class="fs-controls">
-        <button id="fsPrev" aria-label="Предыдущий трек">|◀</button>
-        <button id="fsPlay" class="fs-play" aria-label="Пауза/play">▶</button>
-        <button id="fsNext" aria-label="Следующий трек">▶|</button>
+        <div class="fs-controls">
+            <button id="fsPrev" aria-label="Предыдущий трек">|◀</button>
+            <button id="fsPlay" class="fs-play" aria-label="Пауза/play">▶</button>
+            <button id="fsNext" aria-label="Следующий трек">▶|</button>
+        </div>
     </div>
 </section>
     
