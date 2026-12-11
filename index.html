@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -6,171 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Melora</title>
 
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23f3ebdf'/%3E%3Ctext x='32' y='47' font-family='Georgia,serif' font-size='44' font-style='italic' font-weight='700' text-anchor='middle' fill='%23ec7047'%3EM%3C/text%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23f3ebdf'/%3E%3Ctext x='32' y='47' font-family='Georgia,serif' font-size='44' font-style='italic' font-weight='700' text-anchor='middle' fill='%23ec7047'%3EM%3C/text%3E%3C/svg%3E">
 
 <style>
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap');
-
-    /* COVER BUTTON */
-.cover-open {
-    position: relative;
-    display: block;
-    padding: 0;
-    border: none;
-    background: none;
-    line-height: 0;
-    flex-shrink: 0;
-}
-.cover-icon {
-    position: absolute;
-    inset: 0;
-    display: grid;
-    place-items: center;
-    background: rgba(23,22,19,.5);
-    color: #fff;
-    font-size: 22px;
-    opacity: 0;
-    transition: opacity .2s;
-}
-.cover-open:hover .cover-icon,
-.cover-open:focus-visible .cover-icon { opacity: 1; }
-
-/* FULLSCREEN PLAYER */
-.fullscreen {
-    position: fixed;
-    inset: 0;
-    z-index: 30;
-    background: var(--bg);
-    color: var(--black);
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    transform: translateY(100%);
-    visibility: hidden;
-    transition: transform .4s ease, visibility 0s .4s;
-}
-.fullscreen.open {
-    transform: translateY(0);
-    visibility: visible;
-    transition: transform .4s ease, visibility 0s;
-}
-.fs-left {
-    background: var(--fs-bg, #2b2420);
-    display: grid;
-    place-items: center;
-    transition: background-color .6s ease;
-}
-.fs-cover {
-    width: min(440px, 75%, 60vh);
-    aspect-ratio: 1;
-    object-fit: cover;
-    box-shadow: 0 16px 40px rgba(0,0,0,.35);
-}
-.fs-right {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    gap: 26px;
-    padding: 0 9%;
-}
-.fs-eyebrow {
-    color: var(--orange);
-    font-size: 14px;
-    text-transform: uppercase;
-    letter-spacing: 1px;
-    display: flex;
-    align-items: center;
-    gap: 12px;
-}
-.fs-eyebrow::after {
-    content: '';
-    height: 1px;
-    background: var(--line);
-    flex: 1;
-}
-.fs-title-row {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-}
-.fs-title-row h2 {
-    font-family: 'Playfair Display', serif;
-    font-size: clamp(32px, 4vw, 56px);
-    font-weight: 600;
-    line-height: 1.05;
-}
-.fs-info p {
-    margin-top: 14px;
-    font-size: 14px;
-    letter-spacing: 5px;
-    text-transform: uppercase;
-}
-.fs-timeline {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    font-size: 12px;
-    color: var(--gray);
-}
-.fs-progress {
-    height: 5px;
-    background: #d4c8b8;
-    border-radius: 99px;
-    overflow: hidden;
-    cursor: pointer;
-}
-.fs-fill {
-    height: 100%;
-    width: 0;
-    background: var(--orange);
-}
-.fs-timeline span { align-self: flex-end; }
-.fs-controls {
-    display: flex;
-    align-items: center;
-    gap: 28px;
-}
-.fs-controls button {
-    border: none;
-    background: none;
-    font-size: 22px;
-}
-.fs-controls button:hover { color: var(--orange); }
-.fs-controls .fs-play {
-    width: 56px;
-    height: 56px;
-    border-radius: 50%;
-    background: var(--orange);
-    color: #fff;
-    font-size: 20px;
-}
-.fs-controls .fs-play:hover { color: #fff; }
-.fs-close {
-    position: absolute;
-    top: 28px;
-    right: 36px;
-    z-index: 2;
-    width: 44px;
-    height: 44px;
-    border: 1px solid var(--line);
-    border-radius: 50%;
-    background: transparent;
-    display: grid;
-    place-items: center;
-}
-.fs-close:hover {
-    background: var(--black);
-    color: var(--bg);
-}
-
-@media (max-width: 800px) {
-    .fullscreen {
-        grid-template-columns: 1fr;
-        grid-template-rows: 42% 1fr;
-    }
-    .fs-cover { width: min(220px, 60%); }
-    .fs-right { padding: 24px 24px 0; gap: 18px; justify-content: flex-start; }
-    .fs-close { top: 14px; right: 14px; background: rgba(243,235,223,.85); }
-}
 
 :root {
     --bg: #f3ebdf;
@@ -859,6 +697,194 @@ main {
     opacity: 1;
 }
 
+/* COVER BUTTON */
+
+.cover-open {
+    position: relative;
+    display: block;
+    padding: 0;
+    border: none;
+    background: none;
+    line-height: 0;
+    flex-shrink: 0;
+}
+
+.cover-icon {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    background: rgba(23,22,19,.5);
+    color: #fff;
+    opacity: 0;
+    transition: opacity .2s;
+}
+
+.cover-open:hover .cover-icon,
+.cover-open:focus-visible .cover-icon { opacity: 1; }
+
+/* FULLSCREEN PLAYER */
+
+.fullscreen {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    background: var(--bg);
+    color: var(--black);
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    transform: translateY(100%);
+    visibility: hidden;
+    transition: transform .4s ease, visibility 0s .4s;
+}
+
+.fullscreen.open {
+    transform: translateY(0);
+    visibility: visible;
+    transition: transform .4s ease, visibility 0s;
+}
+
+.fs-left {
+    background: var(--fs-bg, #2b2420);
+    display: grid;
+    place-items: center;
+    transition: background-color .6s ease;
+}
+
+.fs-cover {
+    width: min(440px, 75%, 60vh);
+    aspect-ratio: 1;
+    object-fit: cover;
+    box-shadow: 0 16px 40px rgba(0,0,0,.35);
+}
+
+.fs-right {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 26px;
+    padding: 0 9%;
+}
+
+.fs-eyebrow {
+    color: var(--orange);
+    font-size: 14px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.fs-eyebrow::after {
+    content: '';
+    height: 1px;
+    background: var(--line);
+    flex: 1;
+}
+
+.fs-title-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.fs-title-row h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(32px, 4vw, 56px);
+    font-weight: 600;
+    line-height: 1.05;
+}
+
+.fs-info p {
+    margin-top: 14px;
+    font-size: 14px;
+    letter-spacing: 5px;
+    text-transform: uppercase;
+}
+
+.fs-timeline {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--gray);
+}
+
+.fs-progress {
+    height: 5px;
+    background: #d4c8b8;
+    border-radius: 99px;
+    overflow: hidden;
+    cursor: pointer;
+}
+
+.fs-fill {
+    height: 100%;
+    width: 0;
+    background: var(--orange);
+}
+
+.fs-timeline span { align-self: flex-end; }
+
+.fs-controls {
+    display: flex;
+    align-items: center;
+    gap: 28px;
+}
+
+.fs-controls button {
+    border: none;
+    background: none;
+}
+
+.fs-controls button:hover { color: var(--orange); }
+
+.fs-controls .fs-play {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: var(--orange);
+    color: #fff;
+}
+
+.fs-controls .fs-play:hover { color: #fff; }
+
+.fs-close {
+    position: absolute;
+    top: 28px;
+    right: 36px;
+    z-index: 2;
+    width: 44px;
+    height: 44px;
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    background: transparent;
+    display: grid;
+    place-items: center;
+}
+
+.fs-close:hover {
+    background: var(--black);
+    color: var(--bg);
+}
+
+/* SVG ICONS */
+
+.control,
+.fs-controls button,
+.play-round {
+    display: grid;
+    place-items: center;
+}
+
+.control svg { width: 20px; height: 20px; }
+.control.play svg { width: 18px; height: 18px; }
+.fs-controls svg { width: 24px; height: 24px; }
+.fs-controls .fs-play svg { width: 22px; height: 22px; }
+.play-round svg { width: 22px; height: 22px; }
+.cover-icon svg { width: 24px; height: 24px; }
+
 /* RESPONSIVE */
 
 @media(max-width:1100px) {
@@ -889,6 +915,27 @@ main {
 
     .editorial-list {
         grid-template-columns: 1fr 1fr;
+    }
+}
+
+@media(max-width:800px) {
+    .fullscreen {
+        grid-template-columns: 1fr;
+        grid-template-rows: 42% 1fr;
+    }
+
+    .fs-cover { width: min(220px, 60%); }
+
+    .fs-right {
+        padding: 24px 24px 0;
+        gap: 18px;
+        justify-content: flex-start;
+    }
+
+    .fs-close {
+        top: 14px;
+        right: 14px;
+        background: rgba(243,235,223,.85);
     }
 }
 
@@ -1056,7 +1103,9 @@ main {
         </p>
 
         <div class="hero-actions">
-            <button class="play-round" id="featuredPlay" aria-label="Воспроизвести Дрянные Девчонки">▶</button>
+            <button class="play-round" id="featuredPlay" aria-label="Воспроизвести Дрянные Девчонки">
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+            </button>
             <span class="duration">2:11</span>
         </div>
     </div>
@@ -1195,7 +1244,7 @@ loadMeloraTracks();
     <div class="news-grid">
 
         <article class="news">
-            <img src="https://poking.fxtun.ru/tracks/18/cover">
+            <img src="https://poking.fxtun.ru/tracks/18/cover" alt="">
             <div>
                 <h3>Новый трек "ПСЕВДОМОДЕЛИ" доступен на Melora</h3>
                 <p>И, судя по всему, это Люси Чеботины лучшая работа</p>
@@ -1204,7 +1253,7 @@ loadMeloraTracks();
         </article>
 
         <article class="news">
-            <img src="https://i.pinimg.com/736x/67/08/0e/67080e1136b6e799a4f2eff2b48475cf.jpg">
+            <img src="https://i.pinimg.com/736x/67/08/0e/67080e1136b6e799a4f2eff2b48475cf.jpg" alt="">
             <div>
                 <h3>Люся Чеботина опозорилась</h3>
                 <p>Прямо на презентации клипа "ГОРГОНА"</p>
@@ -1222,9 +1271,11 @@ loadMeloraTracks();
 
     <div class="now-playing">
         <button class="cover-open" id="openFull" aria-label="На весь экран" title="На весь экран">
-    <img src="https://i.pinimg.com/736x/d6/06/46/d60646c86e5747440a7f2236d4442d46.jpg" alt="">
-    <span class="cover-icon">⤢</span>
-</button>
+            <img src="https://i.pinimg.com/736x/d6/06/46/d60646c86e5747440a7f2236d4442d46.jpg" alt="">
+            <span class="cover-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+            </span>
+        </button>
         <div>
             <div class="player-title-row">
                 <h4 id="trackName">Тут трек</h4>
@@ -1238,9 +1289,15 @@ loadMeloraTracks();
 
         <div class="controls">
             <button class="control optional">⤨</button>
-            <button class="control optional" id="previousTrack" aria-label="Предыдущий трек" title="Предыдущий трек">|◀</button>
-            <button class="control play" id="mainPlay" onclick="togglePlay()">Ⅱ</button>
-            <button class="control optional" id="nextTrack" aria-label="Следующий трек" title="Следующий трек">▶|</button>
+            <button class="control optional" id="previousTrack" aria-label="Предыдущий трек" title="Предыдущий трек">
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="5" y="5" width="2.4" height="14" rx="1"/><path d="M19 5v14L9 12z"/></svg>
+            </button>
+            <button class="control play" id="mainPlay" aria-label="Пауза/play" onclick="togglePlay()">
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+            </button>
+            <button class="control optional" id="nextTrack" aria-label="Следующий трек" title="Следующий трек">
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 5v14l10-7z"/><rect x="16.6" y="5" width="2.4" height="14" rx="1"/></svg>
+            </button>
             <button class="control optional">⟳</button>
         </div>
 
@@ -1264,10 +1321,10 @@ loadMeloraTracks();
 
 <section class="fullscreen" id="fullscreen" aria-hidden="true">
     <button class="fs-close" id="fsClose" aria-label="Свернуть">
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <polyline points="5 9 12 16 19 9"/>
-    </svg>
-</button>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="5 9 12 16 19 9"/>
+        </svg>
+    </button>
 
     <div class="fs-left">
         <img class="fs-cover" id="fsCover" alt="">
@@ -1290,14 +1347,20 @@ loadMeloraTracks();
         </div>
 
         <div class="fs-controls">
-            <button id="fsPrev" aria-label="Предыдущий трек">|◀</button>
-            <button id="fsPlay" class="fs-play" aria-label="Пауза/play">▶</button>
-            <button id="fsNext" aria-label="Следующий трек">▶|</button>
+            <button id="fsPrev" aria-label="Предыдущий трек">
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="5" y="5" width="2.4" height="14" rx="1"/><path d="M19 5v14L9 12z"/></svg>
+            </button>
+            <button id="fsPlay" class="fs-play" aria-label="Пауза/play">
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+            </button>
+            <button id="fsNext" aria-label="Следующий трек">
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 5v14l10-7z"/><rect x="16.6" y="5" width="2.4" height="14" rx="1"/></svg>
+            </button>
         </div>
     </div>
 </section>
-    
-    <div class="toast" id="toast">
+
+<div class="toast" id="toast">
     Воспроизведение пока не подключено
 </div>
 
@@ -1305,7 +1368,7 @@ loadMeloraTracks();
 const toast = document.getElementById('toast');
 let toastTimer;
 
-    const ICONS = {
+const ICONS = {
     play:  '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>',
     pause: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>'
 };
@@ -1342,7 +1405,6 @@ function formatTime(seconds) {
 }
 
 function updatePlayButton() {
-    function updatePlayButton() {
     playButton.innerHTML = audio.paused ? ICONS.play : ICONS.pause;
 }
 
@@ -1558,7 +1620,7 @@ document.querySelectorAll('.circle-button').forEach(button => {
 updatePlayButton();
 </script>
 
-    <script>
+<script>
 const fsEl = document.getElementById('fullscreen');
 const fsCover = document.getElementById('fsCover');
 const fsTitle = document.getElementById('fsTitle');
@@ -1597,7 +1659,19 @@ function setFsColor(src) {
 }
 
 function syncFullscreen() {
+    fsTitle.textContent = trackName.textContent;
+    fsArtist.textContent = artistName.textContent;
+    fsAge.hidden = playerAgeMark.hidden;
+    fsFill.style.width = progressFill.style.width || '0%';
+    fsTime.textContent = timeDisplay.textContent;
     fsPlay.innerHTML = audio.paused ? ICONS.play : ICONS.pause;
+
+    if (fsCover.dataset.src !== trackCover.src) {
+        fsCover.dataset.src = trackCover.src;
+        fsCover.src = trackCover.src;
+        setFsColor(trackCover.src);
+    }
+}
 
 function openFullscreen() {
     syncFullscreen();
@@ -1631,7 +1705,9 @@ fsProgress.addEventListener('click', e => {
 
 syncFullscreen();
 
-        function updateMediaSession() {
+/* MEDIA SESSION (виджеты Windows и Android) */
+
+function updateMediaSession() {
     if (!('mediaSession' in navigator)) return;
     if (currentTrackIndex < 0) return;
 
@@ -1644,21 +1720,43 @@ syncFullscreen();
         title: track.title || 'Без названия',
         artist: track.artist || 'Неизвестный исполнитель',
         album: 'Melora',
-        artwork: [{ src: cover, sizes: '512x512' }]
+        artwork: [
+            { src: cover, sizes: '96x96' },
+            { src: cover, sizes: '256x256' },
+            { src: cover, sizes: '512x512' }
+        ]
     });
 }
 
+function updatePositionState() {
+    if (!('mediaSession' in navigator) || !navigator.mediaSession.setPositionState) return;
+    if (!Number.isFinite(audio.duration) || audio.duration <= 0) return;
+
+    try {
+        navigator.mediaSession.setPositionState({
+            duration: audio.duration,
+            playbackRate: audio.playbackRate,
+            position: Math.min(audio.currentTime, audio.duration)
+        });
+    } catch (e) {}
+}
+
 audio.addEventListener('loadstart', updateMediaSession);
+['loadedmetadata', 'durationchange', 'play', 'pause', 'seeked']
+    .forEach(ev => audio.addEventListener(ev, updatePositionState));
 
 if ('mediaSession' in navigator) {
-    navigator.mediaSession.setActionHandler('play', () => audio.play());
-    navigator.mediaSession.setActionHandler('pause', () => audio.pause());
-    navigator.mediaSession.setActionHandler('previoustrack', () =>
+    const ms = navigator.mediaSession;
+    ms.setActionHandler('play', () => audio.play());
+    ms.setActionHandler('pause', () => audio.pause());
+    ms.setActionHandler('previoustrack', () =>
         document.getElementById('previousTrack').click());
-    navigator.mediaSession.setActionHandler('nexttrack', () =>
+    ms.setActionHandler('nexttrack', () =>
         document.getElementById('nextTrack').click());
+    ms.setActionHandler('seekto', d => {
+        if (d.seekTime != null) audio.currentTime = d.seekTime;
+    });
 }
-        
 </script>
 
 </body>
