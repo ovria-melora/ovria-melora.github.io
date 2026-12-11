@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -105,6 +106,68 @@ nav button:hover {
     border-right: 0;
 }
 
+/* AGE RESTRICTION */
+
+.age-mark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    background: var(--black);
+    color: var(--bg);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0;
+    line-height: 1;
+    padding: 5px 7px;
+    border-radius: 3px;
+    white-space: nowrap;
+}
+
+.hero-title-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 15px;
+}
+
+.hero-title-row h1 {
+    margin-bottom: 0;
+}
+
+.hero-title-row .age-mark {
+    font-size: 13px;
+    padding: 7px 9px;
+}
+
+.track-title-row {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+}
+
+.track-title-row h3 {
+    min-width: 0;
+}
+
+.track-title-row .age-mark {
+    font-size: 9px;
+    padding: 4px 5px;
+}
+
+.player-title-row {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+}
+
+.player-title-row .age-mark {
+    font-size: 9px;
+    padding: 4px 5px;
+}
+
 /* HERO */
 
 main {
@@ -156,7 +219,6 @@ main {
     font-size: clamp(45px, 5vw, 70px);
     line-height: .85;
     letter-spacing: -4px;
-    margin-bottom: 15px;
 }
 
 .hero-artist {
@@ -815,8 +877,11 @@ main {
     <div class="hero-copy">
         <div class="eyebrow">Новый релиз</div>
 
-        <h1>Бэм Марджера <span class="explicit-mark"></span></h1>
-        
+        <div class="hero-title-row">
+            <h1>Бэм Марджера</h1>
+            <span class="age-mark" id="featuredAgeMark" hidden>18+</span>
+        </div>
+
         <div class="hero-artist">МЕЙБИ БЕЙБИ</div>
 
         <p class="hero-description">
@@ -861,6 +926,17 @@ main {
 const MELORA_API = 'https://poking.fxtun.ru';
 let meloraTracks = [];
 
+function isAgeRestricted(track) {
+    return track.age_restricted === true ||
+           track.age_restricted === 1 ||
+           track.age_restricted === '1';
+}
+
+function updateAgeMark(element, track) {
+    if (!element) return;
+    element.hidden = !isAgeRestricted(track);
+}
+
 async function loadMeloraTracks() {
     const container = document.getElementById('meloraTracks');
 
@@ -880,8 +956,13 @@ async function loadMeloraTracks() {
         );
 
         if (featuredTrack && featuredCover) {
-            featuredCover.src = `${MELORA_API}/tracks/17/cover`;
-            featuredCover.alt = 'Обложка «Дрянные Девчонки»';
+            featuredCover.src = `${MELORA_API}/tracks/${featuredTrack.id}/cover`;
+            featuredCover.alt = `Обложка «${featuredTrack.title}»`;
+
+            updateAgeMark(
+                document.getElementById('featuredAgeMark'),
+                featuredTrack
+            );
         }
 
         container.replaceChildren();
@@ -904,13 +985,25 @@ async function loadMeloraTracks() {
             cover.alt = track.title;
             cover.loading = 'lazy';
 
+            const titleRow = document.createElement('div');
+            titleRow.className = 'track-title-row';
+
             const title = document.createElement('h3');
             title.textContent = track.title;
+
+            titleRow.appendChild(title);
+
+            if (isAgeRestricted(track)) {
+                const ageMark = document.createElement('span');
+                ageMark.className = 'age-mark';
+                ageMark.textContent = '18+';
+                titleRow.appendChild(ageMark);
+            }
 
             const artist = document.createElement('p');
             artist.textContent = track.artist;
 
-            card.append(cover, title, artist);
+            card.append(cover, titleRow, artist);
             container.appendChild(card);
         });
 
@@ -963,7 +1056,10 @@ loadMeloraTracks();
     <div class="now-playing">
         <img src="https://images.unsplash.com/photo-1470225620780-dba8ba36b745?w=150">
         <div>
-            <h4 id="trackName">new horizons</h4>
+            <div class="player-title-row">
+                <h4 id="trackName">new horizons</h4>
+                <span class="age-mark" id="playerAgeMark" hidden>18+</span>
+            </div>
             <p id="artistName">The Solaris</p>
         </div>
     </div>
@@ -1011,6 +1107,7 @@ const playButton = document.getElementById('mainPlay');
 const trackName = document.getElementById('trackName');
 const artistName = document.getElementById('artistName');
 const trackCover = document.querySelector('.now-playing img');
+const playerAgeMark = document.getElementById('playerAgeMark');
 const progressFill = document.querySelector('.progress-fill');
 const timeDisplay = document.querySelector('.time');
 const progressBar = document.getElementById('progressBar');
@@ -1050,6 +1147,9 @@ async function playTrack(track, artist) {
 
     trackName.textContent = track.title || 'Без названия';
     artistName.textContent = track.artist || 'Неизвестный исполнитель';
+
+    updateAgeMark(playerAgeMark, track);
+
     trackCover.src = `${MELORA_API}/tracks/${track.id}/cover`;
     trackCover.alt = track.title || 'Обложка трека';
 
