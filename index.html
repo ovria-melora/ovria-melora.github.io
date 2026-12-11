@@ -1631,6 +1631,35 @@ fsProgress.addEventListener('click', e => {
     .forEach(ev => audio.addEventListener(ev, syncFullscreen));
 
 syncFullscreen();
+
+        function updateMediaSession() {
+    if (!('mediaSession' in navigator)) return;
+    if (currentTrackIndex < 0) return;
+
+    const track = meloraTracks[currentTrackIndex];
+    if (!track) return;
+
+    const cover = `${MELORA_API}/tracks/${track.id}/cover`;
+
+    navigator.mediaSession.metadata = new MediaMetadata({
+        title: track.title || 'Без названия',
+        artist: track.artist || 'Неизвестный исполнитель',
+        album: 'Melora',
+        artwork: [{ src: cover, sizes: '512x512' }]
+    });
+}
+
+audio.addEventListener('loadstart', updateMediaSession);
+
+if ('mediaSession' in navigator) {
+    navigator.mediaSession.setActionHandler('play', () => audio.play());
+    navigator.mediaSession.setActionHandler('pause', () => audio.pause());
+    navigator.mediaSession.setActionHandler('previoustrack', () =>
+        document.getElementById('previousTrack').click());
+    navigator.mediaSession.setActionHandler('nexttrack', () =>
+        document.getElementById('nextTrack').click());
+}
+        
 </script>
 
 </body>
