@@ -1058,6 +1058,92 @@ main {
         display: none;
     }
 }
+    </style>
+    /* APP PROMO BANNER */
+.app-promo {
+    position: fixed;
+    top: 84px;
+    right: 2.8%;
+    z-index: 25;
+    width: min(340px, calc(100vw - 34px));
+    background: var(--black);
+    color: var(--bg);
+    border: 1px solid var(--line);
+    padding: 16px 18px;
+    box-shadow: 0 12px 30px rgba(23, 22, 19, 0.22);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    animation: promoSlideIn 0.35s ease;
+}
+
+.app-promo[hidden] {
+    display: none;
+}
+
+.app-promo-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.app-promo-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--bg);
+}
+
+.app-promo-sub {
+    font-size: 12px;
+    color: #c7bdb0;
+    margin-top: 3px;
+    line-height: 1.4;
+}
+
+.app-promo-close {
+    background: none;
+    border: none;
+    color: #c7bdb0;
+    font-size: 18px;
+    line-height: 1;
+    padding: 2px;
+}
+
+.app-promo-close:hover {
+    color: var(--orange);
+}
+
+.app-promo-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--orange);
+    color: #fff;
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 10px 14px;
+    border-radius: 4px;
+    transition: opacity 0.2s;
+}
+
+.app-promo-btn:hover {
+    opacity: 0.9;
+}
+
+@keyframes promoSlideIn {
+    from { opacity: 0; transform: translateY(-10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+@media (max-width: 700px) {
+    .app-promo {
+        display: none;
+    }
+}
+
 </style>
 </head>
 
@@ -1760,4 +1846,37 @@ if ('mediaSession' in navigator) {
 </script>
 
 </body>
+    <div class="app-promo" id="appPromo" hidden>
+    <div class="app-promo-top">
+        <div>
+            <div class="app-promo-title">В приложении лучше!</div>
+            <p class="app-promo-sub">Быстрый доступ к медиатеке Melora в отдельном окне без браузера.</p>
+        </div>
+        <button class="app-promo-close" id="closeAppPromo" aria-label="Закрыть">✕</button>
+    </div>
+    <a class="app-promo-btn"
+       href="https://github.com"
+       target="_blank"
+       rel="noopener noreferrer">
+        Скачать Melora для Windows
+    </a>
+</div>
+
+<script>
+(function initAppPromo() {
+    const promo = document.getElementById('appPromo');
+    const closeBtn = document.getElementById('closeAppPromo');
+    if (!promo || !closeBtn) return;
+
+    const isDesktopApp = window.location.protocol === 'file:' || Boolean(window.pywebview);
+    if (isDesktopApp) return;
+
+    promo.hidden = false;
+
+    closeBtn.addEventListener('click', () => {
+        promo.hidden = true;
+    });
+})();
+</script>
+
 </html>
