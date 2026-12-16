@@ -1159,8 +1159,21 @@ main {
 .app-promo-close:hover { color: var(--orange); }
 .app-promo-btn { display: inline-flex; align-items: center; justify-content: center; background: var(--orange); color: #fff; text-decoration: none; font-size: 13px; font-weight: 600; padding: 10px 14px; border-radius: 4px; }
 @media (max-width: 700px) { .app-promo { display: none; } }
-
-
+    .custom-tag {
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
+    color: var(--gray);
+    border: 1px solid var(--line);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 10px;
+    font-weight: 500;
+    line-height: 1;
+    padding: 4px 6px;
+    border-radius: 3px;
+    white-space: nowrap;
+}
+    
     </style>
 
 </style>
@@ -1244,6 +1257,32 @@ main {
 </section>
 
 <script>
+    /* MELORA_TAGS_START */
+const MELORA_TAGS = {};
+/* MELORA_TAGS_END */
+
+function getMeloraTags(artist, album, trackTitle = '') {
+    const keys = trackTitle
+        ? [`${artist}::${album}::${trackTitle}`, `${artist}::::${trackTitle}`]
+        : [`${artist}::${album}`];
+    const result = [];
+    keys.forEach(k => {
+        if (Array.isArray(MELORA_TAGS[k])) {
+            MELORA_TAGS[k].forEach(t => { if (!result.includes(t)) result.push(t); });
+        }
+    });
+    return result;
+}
+
+function appendCustomTags(container, tags) {
+    tags.forEach(tagText => {
+        const badge = document.createElement('span');
+        badge.className = 'custom-tag';
+        badge.textContent = tagText;
+        container.appendChild(badge);
+    });
+}
+
 const MELORA_API = 'https://melora-api.fxtun.ru';
 let meloraTracks = [];
 
