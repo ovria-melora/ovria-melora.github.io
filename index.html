@@ -1297,33 +1297,248 @@ function updateAgeMark(element, track) {
     element.hidden = !isAgeRestricted(track);
 }
 
+/* MELORA_TAGS_START */
+const MELORA_TAGS = {};
+/* MELORA_TAGS_END */
+
+let playbackQueue = [];
+
+function getMeloraTags(artist, album, trackTitle = '') {
+    const keys = trackTitle
+        ? [`${artist}::${album}::${trackTitle}`, `${artist}::::${trackTitle}`]
+        : [`${artist}::${album}`];
+    const result = [];
+    keys.forEach(k => {
+        if (Array.isArray(MELORA_TAGS[k])) {
+            MELORA_TAGS[k].forEach(t => { if (!result.includes(t)) result.push(t); });
+        }
+    });
+    return result;
+}
+
+function appendCustomTags(container, tags) {
+    tags.forEach(tagText => {
+        const badge = document.createElement('span');
+        badge.className = 'custom-tag';
+        badge.textContent = tagText;
+        container.appendChild(badge);
+    });
+}
+
+function getFolderAlbumName(track) {
+    if (!track.audio_path) return null;
+    const parts = track.audio_path.split(/[\\/]+/);
+    const audioIdx = parts.findIndex(p => p.toLowerCase() === 'audio');
+    if (audioIdx !== -1 && parts.length - audioIdx === 4) {
+        return parts[audioIdx + 2];
+    }
+    return null;
+}
+
+function isStrictAlbumTrack(track) {
+    const folderAlbum = getFolderAlbumName(track);
+    if (!folderAlbum) return false;
+    return track.album === folderAlbum;
+}
+
+function openAlbumView(albumObj) {
+    const homeView = document.getElementById('homeView');
+    const albumView = document.getElementById('albumView');
+    if (!homeView || !albumView) return;
+
+    document.getElementById('albumViewCover').src = `${MELORA_API}/tracks/${albumObj.coverTrackId}/cover`;
+    document.getElementById('albumViewCover').alt = albumObj.title;
+
+    const titleEl = document.getElementById('albumViewTitle');
+    titleEl.textContent = albumObj.title;
+    titleEl.parentElement.querySelectorAll('.custom-tag').forEach(el => el.remove());
+    appendCustomTags(titleEl.parentElement, getMeloraTags(albumObj.artist, albumObj.title));
+
+    document.getElementById('albumViewMeta').innerHTML =
+        `${albumObj.artist} <span>· ${albumObj.tracks.length} треков</span>`;
+
+    const listEl = document.getElementById('albumViewTracks');
+    listEl.replaceChildren();
+
+    albumObj.tracks.forEach((track, idx) => {
+        const row = document.createElement('div');
+        row.className = 'album-track-row';
+        row.dataset.trackId = String(track.id);
+
+        const num = document.createElement('div');
+        num.className = 'album-track-num';
+        num.textContent = String(idx + 1).padStart(2, '0');
+
+        const main = document.createElement('div');
+        main.className = 'album-track-main';
+
+        const name = document.createElement('span');
+        name.className = 'album-track-name';
+        name.textContent = track.title;
+        main.appendChild(name);
+
+        if (isAgeRestricted(track)) {
+            const age = document.createElement('span');
+            age.className = 'age-mark';
+            age.textContent = '18+';
+            main.appendChild(age);
+        }
+
+        appendCustomTags(main, getMeloraTags(track.artist, albumObj.title, track.title));
+
+        const right = document.createElement('div');
+        right.className = 'album-track-artist';
+        right.textContent = track.artist;
+
+        row.append(num, main, right);
+        row.addEventListener('click', () => {
+            playbackQueue = albumObj.tracks;
+            playTrack(track);
+        });
+
+        listEl.appendChild(row);
+    });
+
+    document.getElementById('albumViewPlayBtn').onclick = () => {
+        if (!albumObj.tracks.length) return;
+        playbackQueue = albumObj.tracks;
+        playTrack(albumObj.tracks[0]);
+    };
+
+    homeView.hidden = true;
+    albumView.hidden = false;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function closeAlbumView() {
+    const homeView = document.getElementById('homeView');
+    const albumView = document.getElementById('albumView');
+    if (homeView) homeView.hidden = false;
+    if (albumView) albumView.hidden = true;
+}
+
+document.getElementById('albumBackBtn')?.addEventListener('click', closeAlbumView);
+
 async function loadMeloraTracks() {
     const container = document.getElementById('meloraTracks');
 
     try {
         const response = await fetch(`${MELORA_API}/tracks`);
-
-        if (!response.ok) {
-            throw new Error(`Ошибка API: ${response.status}`);
-        }
+        if (!response.ok) throw new Error(`Ошибка API: ${response.status}`);
 
         const data = await response.json();
         meloraTracks = Array.isArray(data.tracks) ? data.tracks : [];
+        playbackQueue = meloraTracks;
 
         const featuredCover = document.getElementById('featuredCover');
-        const featuredTrack = meloraTracks.find(
-            track => String(track.id) === '17'
-        );
+        const featuredTrack = meloraTracks.find(track => String(track.id) === '17');
 
         if (featuredTrack && featuredCover) {
             featuredCover.src = `${MELORA_API}/tracks/${featuredTrack.id}/cover`;
             featuredCover.alt = `Обложка «${featuredTrack.title}»`;
-
-            updateAgeMark(
-                document.getElementById('featuredAgeMark'),
-                featuredTrack
-            );
+            updateAgeMark(document.getElementById('featuredAgeMark'), featuredTrack);
         }
+
+        container.replaceChildren();
+
+        if (meloraTracks.length === 0) {
+            container.textContent = 'В медиатеке пока нет треков.';
+            return;
+        }
+
+        const albumsMap = new Map();
+        const feedItems = [];
+
+        meloraTracks.forEach(track => {
+            if (isStrictAlbumTrack(track)) {
+                const key = `${track.artist}::${track.album}`;
+                if (!albumsMap.has(key)) {
+                    const albumItem = {
+                        type: 'album',
+                        title: track.album,
+                        artist: track.artist,
+                        coverTrackId: track.id,
+                        tracks: []
+                    };
+                    albumsMap.set(key, albumItem);
+                    feedItems.push(albumItem);
+                }
+                albumsMap.get(key).tracks.push(track);
+            } else {
+                feedItems.push({ type: 'single', track });
+            }
+        });
+
+        feedItems.forEach(item => {
+            const card = document.createElement('article');
+            card.className = 'album';
+
+            if (item.type === 'album') {
+                card.addEventListener('click', () => openAlbumView(item));
+
+                const cover = document.createElement('img');
+                cover.src = `${MELORA_API}/tracks/${item.coverTrackId}/cover`;
+                cover.alt = item.title;
+                cover.loading = 'lazy';
+
+                const titleRow = document.createElement('div');
+                titleRow.className = 'track-title-row';
+
+                const title = document.createElement('h3');
+                title.textContent = item.title;
+                titleRow.appendChild(title);
+
+                appendCustomTags(titleRow, getMeloraTags(item.artist, item.title));
+
+                const sub = document.createElement('p');
+                sub.textContent = `${item.artist} · Альбом`;
+
+                card.append(cover, titleRow, sub);
+            } else {
+                const track = item.track;
+                card.addEventListener('click', () => {
+                    playbackQueue = meloraTracks;
+                    playTrack(track);
+                });
+
+                const cover = document.createElement('img');
+                cover.src = `${MELORA_API}/tracks/${track.id}/cover`;
+                cover.alt = track.title;
+                cover.loading = 'lazy';
+
+                const titleRow = document.createElement('div');
+                titleRow.className = 'track-title-row';
+
+                const title = document.createElement('h3');
+                title.textContent = track.title;
+                titleRow.appendChild(title);
+
+                if (isAgeRestricted(track)) {
+                    const ageMark = document.createElement('span');
+                    ageMark.className = 'age-mark';
+                    ageMark.textContent = '18+';
+                    titleRow.appendChild(ageMark);
+                }
+
+                appendCustomTags(titleRow, getMeloraTags(track.artist, track.album || '', track.title));
+
+                const artist = document.createElement('p');
+                artist.textContent = track.artist;
+
+                card.append(cover, titleRow, artist);
+            }
+
+            container.appendChild(card);
+        });
+
+    } catch (error) {
+        console.error('Melora API:', error);
+        container.textContent = 'Не удалось загрузить музыку.';
+    }
+}
+
+loadMeloraTracks();
+
 
         container.replaceChildren();
 
