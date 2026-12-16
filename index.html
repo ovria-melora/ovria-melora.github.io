@@ -1257,34 +1257,13 @@ main {
 </section>
 
 <script>
-    /* MELORA_TAGS_START */
+const MELORA_API = 'https://fxtun.ru';
+let meloraTracks = [];
+let playbackQueue = [];
+
+/* MELORA_TAGS_START */
 const MELORA_TAGS = {};
 /* MELORA_TAGS_END */
-
-function getMeloraTags(artist, album, trackTitle = '') {
-    const keys = trackTitle
-        ? [`${artist}::${album}::${trackTitle}`, `${artist}::::${trackTitle}`]
-        : [`${artist}::${album}`];
-    const result = [];
-    keys.forEach(k => {
-        if (Array.isArray(MELORA_TAGS[k])) {
-            MELORA_TAGS[k].forEach(t => { if (!result.includes(t)) result.push(t); });
-        }
-    });
-    return result;
-}
-
-function appendCustomTags(container, tags) {
-    tags.forEach(tagText => {
-        const badge = document.createElement('span');
-        badge.className = 'custom-tag';
-        badge.textContent = tagText;
-        container.appendChild(badge);
-    });
-}
-
-const MELORA_API = 'https://melora-api.fxtun.ru';
-let meloraTracks = [];
 
 function isAgeRestricted(track) {
     return track.age_restricted === true ||
@@ -1296,12 +1275,6 @@ function updateAgeMark(element, track) {
     if (!element) return;
     element.hidden = !isAgeRestricted(track);
 }
-
-/* MELORA_TAGS_START */
-const MELORA_TAGS = {};
-/* MELORA_TAGS_END */
-
-let playbackQueue = [];
 
 function getMeloraTags(artist, album, trackTitle = '') {
     const keys = trackTitle
@@ -1538,6 +1511,7 @@ async function loadMeloraTracks() {
 }
 
 loadMeloraTracks();
+</script>
 
 
         container.replaceChildren();
