@@ -1513,58 +1513,6 @@ async function loadMeloraTracks() {
 loadMeloraTracks();
 </script>
 
-
-        container.replaceChildren();
-
-        if (meloraTracks.length === 0) {
-            container.textContent = 'В медиатеке пока нет треков.';
-            return;
-        }
-
-        meloraTracks.forEach(track => {
-            const card = document.createElement('article');
-            card.className = 'album';
-
-            card.addEventListener('click', () => {
-                playTrack(track);
-            });
-
-            const cover = document.createElement('img');
-            cover.src = `${MELORA_API}/tracks/${track.id}/cover`;
-            cover.alt = track.title;
-            cover.loading = 'lazy';
-
-            const titleRow = document.createElement('div');
-            titleRow.className = 'track-title-row';
-
-            const title = document.createElement('h3');
-            title.textContent = track.title;
-
-            titleRow.appendChild(title);
-
-            if (isAgeRestricted(track)) {
-                const ageMark = document.createElement('span');
-                ageMark.className = 'age-mark';
-                ageMark.textContent = '18+';
-                titleRow.appendChild(ageMark);
-            }
-
-            const artist = document.createElement('p');
-            artist.textContent = track.artist;
-
-            card.append(cover, titleRow, artist);
-            container.appendChild(card);
-        });
-
-    } catch (error) {
-        console.error('Melora API:', error);
-        container.textContent = 'Не удалось загрузить музыку.';
-    }
-}
-
-loadMeloraTracks();
-</script>
-
 </div>
 
 <section class="news-section">
