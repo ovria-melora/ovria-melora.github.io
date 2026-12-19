@@ -1261,29 +1261,20 @@ let playbackQueue = [];
 const MELORA_TAGS = {};
 /* MELORA_TAGS_END */
 
-function isAgeRestricted(track) {
-    return track.age_restricted === true ||
-           track.age_restricted === 1 ||
-           track.age_restricted === '1';
+function getMeloraTags(artist, trackTitle) {
+    const key = `${artist}::${trackTitle}`;
+    return Array.isArray(MELORA_TAGS[key]) ? MELORA_TAGS[key] : [];
 }
 
-function updateAgeMark(element, track) {
-    if (!element) return;
-    element.hidden = !isAgeRestricted(track);
-}
-
-function getMeloraTags(artist, album, trackTitle = '') {
-    const keys = trackTitle
-        ? [`${artist}::${album}::${trackTitle}`, `${artist}::::${trackTitle}`]
-        : [`${artist}::${album}`];
-    const result = [];
-    keys.forEach(k => {
-        if (Array.isArray(MELORA_TAGS[k])) {
-            MELORA_TAGS[k].forEach(t => { if (!result.includes(t)) result.push(t); });
-        }
+function appendCustomTags(container, tags) {
+    tags.forEach(tagText => {
+        const badge = document.createElement('span');
+        badge.className = 'custom-tag';
+        badge.textContent = tagText;
+        container.appendChild(badge);
     });
-    return result;
 }
+
 
 function appendCustomTags(container, tags) {
     tags.forEach(tagText => {
