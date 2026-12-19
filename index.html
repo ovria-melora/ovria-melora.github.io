@@ -1474,13 +1474,13 @@ async function loadMeloraTracks() {
                 titleRow.appendChild(title);
 
                 if (isAgeRestricted(track)) {
-                    const ageMark = document.createElement('span');
-                    ageMark.className = 'age-mark';
-                    ageMark.textContent = '18+';
-                    titleRow.appendChild(ageMark);
-                }
-
-                appendCustomTags(titleRow, getMeloraTags(track.artist, track.album || '', track.title));
+    const ageMark = document.createElement('span');
+    ageMark.className = 'age-mark';
+    ageMark.textContent = '18+';
+    titleRow.appendChild(ageMark);
+}
+                
+                appendCustomTags(titleRow, getMeloraTags(track.artist, track.title));
 
                 const artist = document.createElement('p');
                 artist.textContent = track.artist;
