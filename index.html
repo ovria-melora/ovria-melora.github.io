@@ -1301,28 +1301,28 @@ function closeFireserPromo() {
 
     <img class="hero-image"
          id="featuredCover"
-         src="https://melora-api.fxtun.ru/tracks/17/cover"
-         alt="Обложка «Дрянные Девчонки»">
+         src="https://melora-api.fxtun.ru/tracks/27/cover"
+         alt="Обложка «Такое чувство»">
 
     <div class="hero-copy">
         <div class="eyebrow">Новый релиз</div>
 
         <div class="hero-title-row">
-            <h1>Дрянные Девчонки</h1>
+            <h1>Такое чувство</h1>
             <span class="age-mark" id="featuredAgeMark" hidden>18+</span>
         </div>
 
-        <div class="hero-artist">МЕЙБИ БЕЙБИ</div>
+        <div class="hero-artist">INSTASAMKA</div>
 
         <p class="hero-description">
-            24 ноября 2026
+            25 декабря 2026
         </p>
 
         <div class="hero-actions">
-            <button class="play-round" id="featuredPlay" aria-label="Воспроизвести Дрянные Девчонки">
+            <button class="play-round" id="featuredPlay" aria-label="Воспроизвести Такое чувство">
                 <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
             </button>
-            <span class="duration">2:11</span>
+            <span class="duration">3:18</span>
         </div>
     </div>
 
@@ -1502,7 +1502,7 @@ async function loadMeloraTracks() {
         playbackQueue = meloraTracks;
 
         const featuredCover = document.getElementById('featuredCover');
-        const featuredTrack = meloraTracks.find(track => String(track.id) === '17');
+        const featuredTrack = meloraTracks.find(track => String(track.id) === '27');
 
         if (featuredTrack && featuredCover) {
             featuredCover.src = `${MELORA_API}/tracks/${featuredTrack.id}/cover`;
@@ -1846,16 +1846,16 @@ async function togglePlay() {
 
 document.getElementById('featuredPlay').addEventListener('click', () => {
     const track = meloraTracks.find(
-        item => String(item.id) === '17'
+        item => String(item.id) === '27'
     );
 
     if (!track) {
-        notify('Трек «Дрянные Девчонки» не найден в медиатеке.');
+        notify('Трек «Такое чувство» не найден в медиатеке.');
         return;
     }
 
     const index = meloraTracks.findIndex(
-        item => String(item.id) === '17'
+        item => String(item.id) === '27'
     );
 
     if (currentTrackIndex === index && audio.src) {
