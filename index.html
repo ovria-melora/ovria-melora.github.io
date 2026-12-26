@@ -1360,15 +1360,14 @@ let meloraTracks = [];
 let playbackQueue = [];
 
     function isAgeRestricted(track) {
-    if (!track) return false;
-    return Boolean(track.explicit || track.is_explicit || track.age_restriction === '18+' || track.age === 18);
+    return Boolean(track && track.age_restricted);
 }
 
 function updateAgeMark(element, track) {
     if (!element) return;
     element.hidden = !isAgeRestricted(track);
 }
-
+    
 /* MELORA_TAGS_START */
 const MELORA_TAGS = {};
 /* MELORA_TAGS_END */
