@@ -2284,8 +2284,15 @@ function renderLyrics() {
 function scrollToActiveLyric(index, behavior = 'smooth') {
     const el = fsLyricsBox.children[index];
     if (!el) return;
-    const offset = el.offsetTop - fsLyricsBox.clientHeight / 2 + el.clientHeight / 2;
-    fsLyricsBox.scrollTo({ top: Math.max(0, offset), behavior });
+
+    const boxRect = fsLyricsBox.getBoundingClientRect();
+    const elRect = el.getBoundingClientRect();
+    const offset = (elRect.top - boxRect.top) + fsLyricsBox.scrollTop - (fsLyricsBox.clientHeight / 2) + (el.clientHeight / 2);
+
+    fsLyricsBox.scrollTo({
+        top: Math.max(0, offset),
+        behavior
+    });
 }
 
 function syncLyricsTime() {
