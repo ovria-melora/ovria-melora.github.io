@@ -1255,6 +1255,100 @@ main {
 .fireser-promo-btn:hover {
     transform: translateY(-2px);
 }
+
+    /* КАРАОКЕ-ТЕКСТЫ В FULLSCREEN */
+
+.fs-lyrics-toggle {
+    border: 1px solid var(--line);
+    background: transparent;
+    padding: 8px 16px;
+    border-radius: 99px;
+    font-size: 12px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: auto;
+    transition: .2s;
+}
+
+.fs-lyrics-toggle:hover,
+.fs-lyrics-toggle.active {
+    background: var(--black);
+    color: var(--bg);
+    border-color: var(--black);
+}
+
+.fs-lyrics-box {
+    display: none;
+    height: 310px;
+    overflow-y: auto;
+    padding: 70px 10px 130px 0;
+    mask-image: linear-gradient(to bottom, transparent 0%, black 18%, black 82%, transparent 100%);
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 18%, black 82%, transparent 100%);
+    scrollbar-width: none;
+}
+
+.fs-lyrics-box::-webkit-scrollbar {
+    display: none;
+}
+
+.fullscreen.lyrics-mode .fs-info {
+    display: none;
+}
+
+.fullscreen.lyrics-mode .fs-lyrics-box {
+    display: block;
+}
+
+.lyric-line {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(22px, 2.4vw, 32px);
+    font-weight: 600;
+    line-height: 1.35;
+    margin-bottom: 18px;
+    color: var(--black);
+    opacity: 0.25;
+    filter: blur(0.6px);
+    transform: scale(0.96);
+    transform-origin: left center;
+    cursor: pointer;
+    transition:
+        opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+        filter 0.45s ease,
+        color 0.3s ease;
+}
+
+.lyric-line:hover {
+    opacity: 0.65;
+    filter: blur(0);
+}
+
+.lyric-line.active {
+    opacity: 1;
+    filter: blur(0);
+    transform: scale(1.02);
+    color: var(--orange);
+}
+
+.lyric-line.past {
+    opacity: 0.42;
+    filter: blur(0);
+}
+
+.lyrics-empty {
+    color: var(--gray);
+    font-size: 15px;
+    padding-top: 40px;
+}
+
+@media(max-width:800px) {
+    .fs-lyrics-box {
+        height: 210px;
+        padding: 40px 6px 80px 0;
+    }
+}
     
     </style>
 
@@ -1720,6 +1814,8 @@ loadMeloraTracks();
             <p id="fsArtist"></p>
         </div>
 
+        <div class="fs-lyrics-box" id="fsLyricsBox"></div>
+
         <div class="fs-timeline">
             <div class="fs-progress" id="fsProgress"><div class="fs-fill" id="fsFill"></div></div>
             <span id="fsTime">0:00 / 0:00</span>
@@ -1735,8 +1831,12 @@ loadMeloraTracks();
             <button id="fsNext" aria-label="Следующий трек">
                 <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 5v14l10-7z"/><rect x="16.6" y="5" width="2.4" height="14" rx="1"/></svg>
             </button>
+            <button class="fs-lyrics-toggle" id="fsLyricsToggle" type="button">
+                ¶ Текст
+            </button>
         </div>
     </div>
+
 </section>
 
 <div class="toast" id="toast">
@@ -2083,6 +2183,144 @@ fsProgress.addEventListener('click', e => {
     .forEach(ev => audio.addEventListener(ev, syncFullscreen));
 
 syncFullscreen();
+
+    /* КАРАОКЕ-ТЕКСТЫ С ТАЙМКОДАМИ */
+
+const fsLyricsBox = document.getElementById('fsLyricsBox');
+const fsLyricsToggle = document.getElementById('fsLyricsToggle');
+let currentLyrics = [];
+let activeLyricIdx = -1;
+let loadedLyricsTrackId = null;
+
+fsLyricsToggle.addEventListener('click', () => {
+    const isOpen = fsEl.classList.toggle('lyrics-mode');
+    fsLyricsToggle.classList.toggle('active', isOpen);
+    if (isOpen && activeLyricIdx >= 0) {
+        scrollToActiveLyric(activeLyricIdx, 'auto');
+    }
+});
+
+function parseLrc(rawText) {
+    const lines = rawText.split(/\r?\n/);
+    const result = [];
+    const timeRegex = /\[(\d{1,2}):(\d{2})(?:[.,](\d{1,3}))?\]/g;
+
+    for (const line of lines) {
+        const matches = [...line.matchAll(timeRegex)];
+        if (!matches.length) continue;
+
+        const cleanText = line.replace(timeRegex, '').trim();
+        for (const m of matches) {
+            const min = parseInt(m[1], 10);
+            const sec = parseInt(m[2], 10);
+            const msStr = (m[3] || '0').padEnd(3, '0').slice(0, 3);
+            const time = min * 60 + sec + parseInt(msStr, 10) / 1000;
+            result.push({ time, text: cleanText || '♪' });
+        }
+    }
+    return result.sort((a, b) => a.time - b.time);
+}
+
+async function loadTrackLyrics(trackId) {
+    if (!trackId || loadedLyricsTrackId === String(trackId)) return;
+    loadedLyricsTrackId = String(trackId);
+    currentLyrics = [];
+    activeLyricIdx = -1;
+    fsLyricsBox.innerHTML = '<p class="lyrics-empty">Загружаем текст...</p>';
+
+    try {
+        const res = await fetch(`${MELORA_API}/tracks/${trackId}/texts`);
+        if (!res.ok) throw new Error('Нет текста');
+
+        const contentType = res.headers.get('content-type') || '';
+        if (contentType.includes('application/json')) {
+            const data = await res.json();
+            const list = Array.isArray(data) ? data : (data.lines || data.lyrics || data.texts);
+            if (Array.isArray(list)) {
+                currentLyrics = list.map(item => ({
+                    time: Number(item.time ?? item.start ?? 0),
+                    text: String(item.text ?? item.line ?? '♪')
+                })).sort((a, b) => a.time - b.time);
+            } else if (typeof list === 'string') {
+                currentLyrics = parseLrc(list);
+            }
+        } else {
+            const raw = await res.text();
+            currentLyrics = parseLrc(raw);
+            if (!currentLyrics.length && raw.trim()) {
+                currentLyrics = raw.split(/\r?\n/).filter(Boolean).map(t => ({ time: -1, text: t }));
+            }
+        }
+
+        renderLyrics();
+    } catch (e) {
+        fsLyricsBox.innerHTML = '<p class="lyrics-empty">Текст для этого трека пока не добавлен</p>';
+    }
+}
+
+function renderLyrics() {
+    fsLyricsBox.replaceChildren();
+    if (!currentLyrics.length) {
+        fsLyricsBox.innerHTML = '<p class="lyrics-empty">Текст для этого трека пока не добавлен</p>';
+        return;
+    }
+
+    currentLyrics.forEach((line, idx) => {
+        const p = document.createElement('p');
+        p.className = 'lyric-line';
+        p.textContent = line.text;
+        p.dataset.index = idx;
+
+        if (line.time >= 0) {
+            p.addEventListener('click', () => {
+                audio.currentTime = line.time;
+                if (audio.paused) audio.play();
+            });
+        }
+        fsLyricsBox.appendChild(p);
+    });
+}
+
+function scrollToActiveLyric(index, behavior = 'smooth') {
+    const el = fsLyricsBox.children[index];
+    if (!el) return;
+    const offset = el.offsetTop - fsLyricsBox.clientHeight / 2 + el.clientHeight / 2;
+    fsLyricsBox.scrollTo({ top: Math.max(0, offset), behavior });
+}
+
+function syncLyricsTime() {
+    if (!currentLyrics.length || currentLyrics[0].time < 0) return;
+
+    const t = audio.currentTime + 0.15;
+    let newIdx = -1;
+
+    for (let i = 0; i < currentLyrics.length; i++) {
+        if (t >= currentLyrics[i].time) {
+            newIdx = i;
+        } else {
+            break;
+        }
+    }
+
+    if (newIdx !== activeLyricIdx) {
+        activeLyricIdx = newIdx;
+        const nodes = fsLyricsBox.children;
+        for (let i = 0; i < nodes.length; i++) {
+            nodes[i].classList.toggle('active', i === activeLyricIdx);
+            nodes[i].classList.toggle('past', i < activeLyricIdx);
+        }
+        if (activeLyricIdx >= 0 && fsEl.classList.contains('lyrics-mode')) {
+            scrollToActiveLyric(activeLyricIdx, 'smooth');
+        }
+    }
+}
+
+audio.addEventListener('timeupdate', syncLyricsTime);
+audio.addEventListener('seeked', syncLyricsTime);
+audio.addEventListener('loadstart', () => {
+    const track = meloraTracks[currentTrackIndex];
+    if (track) loadTrackLyrics(track.id);
+});
 
 /* MEDIA SESSION (виджеты Windows и Android) */
 
