@@ -2480,6 +2480,279 @@ if ('mediaSession' in navigator) {
     }
   });
 </script>
+    <style>
+#melora-search-view {
+    display: none;
+    padding-bottom: 32px;
+    animation: fadeInSearch 0.2s ease;
+}
+@keyframes fadeInSearch {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+.m-search-header {
+    margin-bottom: 24px;
+}
+.m-search-title {
+    font-family: 'Instrument Serif', Georgia, serif;
+    font-size: 38px;
+    font-weight: 400;
+    color: #1c1b18;
+    margin-bottom: 14px;
+}
+.m-search-bar {
+    display: flex;
+    align-items: center;
+    background: #ffffff;
+    border: 1.5px solid #e3dfd5;
+    border-radius: 16px;
+    padding: 12px 18px;
+    gap: 12px;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.03);
+    transition: border-color 0.15s;
+}
+.m-search-bar:focus-within {
+    border-color: #ec7047;
+}
+.m-search-bar input {
+    flex: 1;
+    border: none;
+    outline: none;
+    background: transparent;
+    font-family: inherit;
+    font-size: 15px;
+    color: #1c1b18;
+}
+.m-search-clear {
+    background: #efece4;
+    border: none;
+    border-radius: 50%;
+    width: 24px;
+    height: 24px;
+    font-size: 12px;
+    color: #7d7a72;
+    cursor: pointer;
+    display: none;
+    place-items: center;
+}
+.m-search-chips {
+    display: flex;
+    gap: 8px;
+    margin-top: 14px;
+}
+.m-chip {
+    background: #efece4;
+    border: 1px solid transparent;
+    border-radius: 20px;
+    padding: 6px 14px;
+    font-size: 13px;
+    font-weight: 500;
+    color: #7d7a72;
+    cursor: pointer;
+    transition: all 0.15s;
+}
+.m-chip.active {
+    background: #1c1b18;
+    color: #ffffff;
+}
+.m-search-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+    gap: 18px;
+}
+.m-track-card {
+    background: #ffffff;
+    border: 1px solid #e3dfd5;
+    border-radius: 14px;
+    padding: 12px;
+    cursor: pointer;
+    transition: transform 0.18s, border-color 0.18s;
+}
+.m-track-card:hover {
+    transform: translateY(-3px);
+    border-color: #ec7047;
+}
+.m-track-card img {
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    object-fit: cover;
+    border-radius: 10px;
+    background: #efece4;
+    margin-bottom: 10px;
+}
+.m-track-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: #1c1b18;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.m-track-artist {
+    font-size: 12px;
+    color: #7d7a72;
+    margin-top: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.m-explicit {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 700;
+    background: #efece4;
+    color: #7d7a72;
+    padding: 1px 5px;
+    border-radius: 4px;
+    margin-left: 5px;
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const API_BASE = 'https://fxtun.ru';
+    let cachedTracks = [];
+    let searchFilter = 'all';
+
+    // Находим пункты левого меню по тексту («Обзор», «Поиск» и др.)
+    const navCandidates = Array.from(document.querySelectorAll('a, button, li, div')).filter(el => {
+        const txt = el.textContent.trim();
+        return el.children.length <= 2 && (txt === 'Обзор' || txt.includes('Поиск') && txt.length < 15);
+    });
+
+    const overviewBtn = navCandidates.find(el => el.textContent.trim() === 'Обзор');
+    const searchBtn = navCandidates.find(el => el.textContent.includes('Поиск') && el.textContent.length < 15);
+
+    if (!searchBtn) return;
+
+    // Находим центральный контейнер контента (рядом с заголовком «Сегодня в Melora»)
+    const todayHeading = Array.from(document.querySelectorAll('h2, h3')).find(h => h.textContent.includes('Сегодня в Melora'));
+    const mainContainer = todayHeading ? todayHeading.parentElement : document.querySelector('main');
+    if (!mainContainer) return;
+
+    // Создаём блок поиска внутри центрального контейнера
+    const searchView = document.createElement('section');
+    searchView.id = 'melora-search-view';
+    searchView.innerHTML = `
+        <div class="m-search-header">
+            <h1 class="m-search-title">Поиск по Melora</h1>
+            <div class="m-search-bar">
+                <span style="color:#7d7a72;font-size:16px;">⌕</span>
+                <input type="text" id="meloraSearchInput" placeholder="Название трека или имя исполнителя...">
+                <button class="m-search-clear" id="meloraSearchClear">✕</button>
+            </div>
+            <div class="m-search-chips">
+                <button class="m-chip active" data-filter="all">Все</button>
+                <button class="m-chip" data-filter="tracks">Треки</button>
+                <button class="m-chip" data-filter="artists">Исполнители</button>
+            </div>
+        </div>
+        <div id="meloraSearchResults" class="m-search-grid"></div>
+    `;
+    mainContainer.prepend(searchView);
+
+    const inputEl = document.getElementById('meloraSearchInput');
+    const clearEl = document.getElementById('meloraSearchClear');
+    const resultsEl = document.getElementById('meloraSearchResults');
+
+    async function ensureTracksLoaded() {
+        if (cachedTracks.length) return cachedTracks;
+        try {
+            const res = await fetch(`${API_BASE}/tracks`);
+            if (res.ok) {
+                const data = await res.json();
+                cachedTracks = Array.isArray(data) ? data : (data.tracks || []);
+            }
+        } catch (e) {
+            console.warn('Ошибка загрузки треков для поиска:', e);
+        }
+        return cachedTracks;
+    }
+
+    function renderSearchResults() {
+        const q = inputEl.value.trim().toLowerCase();
+        clearEl.style.display = q ? 'grid' : 'none';
+
+        const filtered = cachedTracks.filter(t => {
+            const title = (t.title || t.name || '').toLowerCase();
+            const artist = (t.artist || t.author || '').toLowerCase();
+            if (!q) return true;
+            if (searchFilter === 'tracks') return title.includes(q);
+            if (searchFilter === 'artists') return artist.includes(q);
+            return title.includes(q) || artist.includes(q);
+        });
+
+        if (!filtered.length) {
+            resultsEl.innerHTML = `<div style="grid-column:1/-1;color:#7d7a72;padding:32px 0;">Ничего не найдено по запросу «${inputEl.value}»</div>`;
+            return;
+        }
+
+        resultsEl.innerHTML = '';
+        filtered.forEach(track => {
+            const title = track.title || track.name || 'Без названия';
+            const artist = track.artist || track.author || 'Неизвестный исполнитель';
+            const cover = track.cover_url || `${API_BASE}/tracks/${track.id}/cover`;
+            const isExplicit = track.explicit || track.is_explicit;
+
+            const card = document.createElement('div');
+            card.className = 'm-track-card';
+            card.innerHTML = `
+                <img src="${cover}" alt="${title}" onerror="this.src='https://unsplash.com'">
+                <div class="m-track-title">${title}${isExplicit ? '<span class="m-explicit">18+</span>' : ''}</div>
+                <div class="m-track-artist">${artist}</div>
+            `;
+            card.onclick = () => {
+                // Если на сайте уже есть глобальная функция запуска трека — вызываем её
+                if (typeof window.playTrack === 'function') window.playTrack(track);
+                else if (typeof window.startTrack === 'function') window.startTrack(track);
+            };
+            resultsEl.appendChild(card);
+        });
+    }
+
+    function setSearchMode(enabled) {
+        Array.from(mainContainer.children).forEach(child => {
+            if (child.id === 'melora-search-view') {
+                child.style.display = enabled ? 'block' : 'none';
+            } else if (child.tagName !== 'SCRIPT' && child.tagName !== 'STYLE') {
+                child.style.display = enabled ? 'none' : '';
+            }
+        });
+        if (enabled) {
+            ensureTracksLoaded().then(renderSearchResults);
+            setTimeout(() => inputEl.focus(), 50);
+        }
+    }
+
+    searchBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        setSearchMode(true);
+    });
+
+    if (overviewBtn) {
+        overviewBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            setSearchMode(false);
+        });
+    }
+
+    inputEl.addEventListener('input', renderSearchResults);
+    clearEl.addEventListener('click', () => {
+        inputEl.value = '';
+        renderSearchResults();
+        inputEl.focus();
+    });
+
+    searchView.querySelectorAll('.m-chip').forEach(chip => {
+        chip.onclick = () => {
+            searchView.querySelectorAll('.m-chip').forEach(c => c.classList.remove('active'));
+            chip.classList.add('active');
+            searchFilter = chip.dataset.filter;
+            renderSearchResults();
+        };
+    });
+});
+</script>
 
 </body>
     <div class="app-promo" id="appPromo" hidden>
