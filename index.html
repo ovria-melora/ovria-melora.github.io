@@ -1356,6 +1356,9 @@ main {
 <script>
   document.write('<scr' + 'ipt src="https://cdn.' + 'jsdelivr.net/npm/@supabase/supabase-js@2"></scr' + 'ipt>');
 </script>
+    <script>
+  document.write('<scr' + 'ipt src="https://cdn.' + 'jsdelivr.net/npm/@supabase/supabase-js@2"></scr' + 'ipt>');
+</script>
 </head>
 
 <body>
@@ -1390,6 +1393,11 @@ function closeFireserPromo() {
         <button>⌕ Поиск</button>
         <button>♫ Моя музыка</button>
         <button>♥ Избранное</button>
+        <div id="melora-auth-bar" style="display:inline-flex; gap:10px; align-items:center; margin-left:auto;">
+  <span id="user-greeting" style="display:none; color:#fff; font-weight:600; font-size:14px;"></span>
+  <button id="open-auth-btn" onclick="openAuthModal()" style="padding:7px 16px; border-radius:8px; border:none; background:#7c5cff; color:#fff; cursor:pointer; font-weight:600;">Войти</button>
+  <button id="logout-btn" onclick="logoutUser()" style="display:none; padding:7px 12px; border-radius:8px; border:1px solid #444; background:transparent; color:#ccc; cursor:pointer;">Выйти</button>
+</div>
     </nav>
 
     <button class="account">♟</button>
@@ -2506,6 +2514,108 @@ if ('mediaSession' in navigator) {
         promo.hidden = true;
     });
 })();
+</script>
+    <div id="auth-modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.75); backdrop-filter:blur(4px); align-items:center; justify-content:center; z-index:9999; font-family:sans-serif;">
+  <div style="background:#18181f; border:1px solid #2e2e3a; border-radius:16px; padding:28px; width:100%; max-width:360px; color:#fff; position:relative;">
+    <button onclick="closeAuthModal()" style="position:absolute; top:14px; right:16px; background:none; border:none; color:#888; font-size:20px; cursor:pointer;">✕</button>
+    <div style="display:flex; gap:10px; margin-bottom:20px;">
+      <button id="tab-login" onclick="switchAuthTab('login')" style="flex:1; padding:8px; border-radius:8px; border:none; background:#7c5cff; color:#fff; font-weight:600; cursor:pointer;">Вход</button>
+      <button id="tab-register" onclick="switchAuthTab('register')" style="flex:1; padding:8px; border-radius:8px; border:none; background:#252530; color:#aaa; font-weight:600; cursor:pointer;">Регистрация</button>
+    </div>
+    <form id="auth-form" onsubmit="handleAuthSubmit(event)" style="display:flex; flex-direction:column; gap:12px;">
+      <input id="auth-username" type="text" placeholder="Ваш никнейм" style="display:none; padding:10px 12px; border-radius:8px; border:1px solid #333; background:#111116; color:#fff; outline:none;">
+      <input id="auth-email" type="email" placeholder="Email" required style="padding:10px 12px; border-radius:8px; border:1px solid #333; background:#111116; color:#fff; outline:none;">
+      <input id="auth-password" type="password" placeholder="Пароль (минимум 6 символов)" minlength="6" required style="padding:10px 12px; border-radius:8px; border:1px solid #333; background:#111116; color:#fff; outline:none;">
+      <p id="auth-error" style="display:none; color:#ff6b6b; font-size:13px; margin:0;"></p>
+      <button id="auth-submit-btn" type="submit" style="margin-top:4px; padding:11px; border-radius:8px; border:none; background:#7c5cff; color:#fff; font-weight:600; cursor:pointer;">Войти в аккаунт</button>
+    </form>
+  </div>
+</div>
+
+<script>
+  const SUPABASE_URL = 'https://xawcangbxxwldtocmjxa.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_N_3Up63N3NrhdJ-F5Cly8g_LYUU-Lfo';
+  const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+  let authMode = 'login';
+
+  function openAuthModal() {
+    document.getElementById('auth-modal').style.display = 'flex';
+    document.getElementById('auth-error').style.display = 'none';
+  }
+
+  function closeAuthModal() {
+    document.getElementById('auth-modal').style.display = 'none';
+  }
+
+  function switchAuthTab(mode) {
+    authMode = mode;
+    const isReg = mode === 'register';
+    document.getElementById('auth-username').style.display = isReg ? 'block' : 'none';
+    document.getElementById('auth-username').required = isReg;
+    document.getElementById('auth-submit-btn').textContent = isReg ? 'Создать аккаунт' : 'Войти в аккаунт';
+    document.getElementById('tab-login').style.background = isReg ? '#252530' : '#7c5cff';
+    document.getElementById('tab-login').style.color = isReg ? '#aaa' : '#fff';
+    document.getElementById('tab-register').style.background = isReg ? '#7c5cff' : '#252530';
+    document.getElementById('tab-register').style.color = isReg ? '#fff' : '#aaa';
+    document.getElementById('auth-error').style.display = 'none';
+  }
+
+  async function handleAuthSubmit(e) {
+    e.preventDefault();
+    const email = document.getElementById('auth-email').value.trim();
+    const password = document.getElementById('auth-password').value;
+    const username = document.getElementById('auth-username').value.trim();
+    const errorBox = document.getElementById('auth-error');
+    const submitBtn = document.getElementById('auth-submit-btn');
+
+    errorBox.style.display = 'none';
+    submitBtn.disabled = true;
+
+    let result;
+    if (authMode === 'register') {
+      result = await sb.auth.signUp({
+        email,
+        password,
+        options: { data: { username: username || email.split('@')[0] } }
+      });
+    } else {
+      result = await sb.auth.signInWithPassword({ email, password });
+    }
+
+    submitBtn.disabled = false;
+
+    if (result.error) {
+      errorBox.textContent = result.error.message;
+      errorBox.style.display = 'block';
+    } else {
+      closeAuthModal();
+      document.getElementById('auth-form').reset();
+    }
+  }
+
+  async function logoutUser() {
+    await sb.auth.signOut();
+  }
+
+  sb.auth.onAuthStateChange((event, session) => {
+    const user = session?.user;
+    const greeting = document.getElementById('user-greeting');
+    const openBtn = document.getElementById('open-auth-btn');
+    const logoutBtn = document.getElementById('logout-btn');
+
+    if (user) {
+      const name = user.user_metadata?.username || user.email;
+      greeting.textContent = `Привет, ${name}`;
+      greeting.style.display = 'inline';
+      openBtn.style.display = 'none';
+      logoutBtn.style.display = 'inline-block';
+    } else {
+      greeting.style.display = 'none';
+      openBtn.style.display = 'inline-block';
+      logoutBtn.style.display = 'none';
+    }
+  });
 </script>
 
 </html>
