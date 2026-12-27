@@ -1404,6 +1404,26 @@ function closeFireserPromo() {
 
 <main>
 
+    <div id="playlistsTab" hidden style="padding-top: 28px;">
+    <div class="section-heading">
+        <h2>Мои плейлисты</h2>
+        <span class="heading-line"></span>
+        <button class="see-all" onclick="createPlaylist()" style="font-weight:600; color:var(--orange); font-size:14px;">+ Создать плейлист</button>
+    </div>
+    <div class="albums" id="playlistsGrid">
+        <p style="color:var(--gray);">Загружаем плейлисты...</p>
+    </div>
+
+    <div id="plDetailsView" hidden>
+        <div class="section-heading">
+            <h2 id="plOpenedTitle">Плейлист</h2>
+            <span class="heading-line"></span>
+            <button class="see-all" onclick="backToPlaylists()">← Все плейлисты</button>
+        </div>
+        <div id="plTracksList" style="display:flex; flex-direction:column; gap:10px;"></div>
+    </div>
+</div>
+
 <section class="hero">
 
     <img class="hero-image"
@@ -3173,38 +3193,129 @@ document.addEventListener('DOMContentLoaded', () => {
     pendingTrack = null;
   }
 </script>
-    <script>
-  document.addEventListener('DOMContentLoaded', () => {
-    // Находим блок "Сегодня в Melora" и его родительский контейнер
-    const headings = Array.from(document.querySelectorAll('h1, h2, h3, div'));
-    const todayHeading = headings.find(el => el.children.length === 0 && el.textContent.trim() === 'Сегодня в Melora');
-    const todaySection = todayHeading ? todayHeading.closest('section') || todayHeading.parentElement.parentElement : null;
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const mainEl = document.querySelector('main');
+    const playlistsTab = document.getElementById('playlistsTab');
+    const navButtons = document.querySelectorAll('header nav button');
 
-    const playlistsView = document.getElementById('melora-playlists-view');
+    navButtons.forEach(btn => {
+        const label = btn.textContent.trim();
+        if (label === 'Плейлисты') {
+            // Сбрасываем старый обработчик с сообщением "в разработке"
+            const cleanBtn = btn.cloneNode(true);
+            btn.parentNode.replaceChild(cleanBtn, btn);
 
-    // Ставим блок плейлистов сразу после шапки (перед "Сегодня в Melora"), чтобы он не висел внизу
-    if (todaySection && playlistsView) {
-      todaySection.parentNode.insertBefore(playlistsView, todaySection);
+            cleanBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+
+                document.querySelectorAll('header nav button').forEach(b => b.classList.remove('active'));
+                cleanBtn.classList.add('active');
+
+                // Прячем поиск, если он был открыт
+                const searchView = document.getElementById('melora-search-view');
+                if (searchView) searchView.style.display = 'none';
+
+                // Прячем все остальные блоки внутри <main>, кроме самих плейлистов
+                Array.from(mainEl.children).forEach(child => {
+                    if (child.id !== 'playlistsTab' && child.tagName !== 'SCRIPT') {
+                        child.hidden = true;
+                    }
+                });
+
+                playlistsTab.hidden = false;
+                backToPlaylists();
+                loadPlaylists();
+            });
+        } else if (label === 'Обзор') {
+            btn.addEventListener('click', () => {
+                playlistsTab.hidden = true;
+                Array.from(mainEl.children).forEach(child => {
+                    if (child.id !== 'playlistsTab' && child.tagName !== 'SCRIPT') {
+                        child.hidden = false;
+                    }
+                });
+            });
+        } else {
+            btn.addEventListener('click', () => {
+                playlistsTab.hidden = true;
+            });
+        }
+    });
+});
+
+async function loadPlaylists() {
+    const grid = document.getElementById('playlistsGrid');
+    const { data: { user } } = await sb.auth.getUser();
+
+    if (!user) {
+        grid.innerHTML = '<p style="color:var(--gray); grid-column:1/-1;">Войдите в аккаунт, чтобы создавать и сохранять плейлисты.</p>';
+        return;
     }
 
-    // Перехватываем клики по вкладкам меню
-    document.querySelectorAll('a, button, div, span, li').forEach(el => {
-      const text = el.textContent.trim();
-      if (el.children.length === 0 && ['Обзор', 'Поиск', 'Моя музыка', 'Плейлисты'].includes(text)) {
-        if (text === 'Плейлисты') {
-          const cleanBtn = el.cloneNode(true);
-          el.parentNode.replaceChild(cleanBtn, el);
-          cleanBtn.style.cursor = 'pointer';
+    const { data } = await sb.from('playlists').select('*').order('created_at', { ascending: false });
+    if (!data || !data.length) {
+        grid.innerHTML = '<p style="color:var(--gray); grid-column:1/-1;">У вас пока нет плейлистов. Нажмите «+ Создать плейлист» справа.</p>';
+        return;
+    }
 
-          cleanBtn.addEventListener('click', (e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            window.location.href = 'playlists.html';
-          });
-        }
-      }
-    });
-  });
+    grid.innerHTML = data.map(pl => `
+        <article class="album" onclick="openPlaylist(${pl.id}, '${pl.name.replace(/'/g, "\\'")}')">
+            <div style="width:100%; aspect-ratio:1; background:#e7decb; border:1px solid var(--line); display:grid; place-items:center; margin-bottom:10px; font-family:'Playfair Display',serif; font-size:46px; font-style:italic; color:var(--orange);">M</div>
+            <h3>${pl.name}</h3>
+            <p>Плейлист</p>
+        </article>
+    `).join('');
+}
+
+async function createPlaylist() {
+    const { data: { user } } = await sb.auth.getUser();
+    if (!user) return openAuthModal();
+
+    const name = prompt('Название нового плейлиста:');
+    if (!name || !name.trim()) return;
+
+    await sb.from('playlists').insert({ user_id: user.id, name: name.trim() });
+    notify('Плейлист создан');
+    loadPlaylists();
+}
+
+async function openPlaylist(id, name) {
+    document.getElementById('playlistsGrid').hidden = true;
+    document.getElementById('plDetailsView').hidden = false;
+    document.getElementById('plOpenedTitle').textContent = name;
+
+    const list = document.getElementById('plTracksList');
+    list.innerHTML = '<p style="color:var(--gray);">Загружаем треки...</p>';
+
+    const { data } = await sb.from('playlist_tracks').select('*').eq('playlist_id', id).order('created_at', { ascending: true });
+    if (!data || !data.length) {
+        list.innerHTML = '<p style="color:var(--gray);">В этом плейлисте пока нет треков.</p>';
+        return;
+    }
+
+    list.innerHTML = data.map(t => `
+        <div style="display:flex; justify-content:space-between; align-items:center; padding:12px 16px; border-bottom:1px solid var(--line); cursor:pointer;"
+             onclick="playTrack({ id: '${t.track_file}', title: '${t.track_title.replace(/'/g, "\\'")}', artist: '${t.track_artist.replace(/'/g, "\\'")}' })">
+            <div>
+                <div style="font-weight:600; font-size:15px;">${t.track_title}</div>
+                <div style="color:var(--gray); font-size:12px;">${t.track_artist}</div>
+            </div>
+            <button class="see-all" onclick="event.stopPropagation(); removeTrack(${t.id}, ${id}, '${name.replace(/'/g, "\\'")}')">Удалить</button>
+        </div>
+    `).join('');
+}
+
+function backToPlaylists() {
+    document.getElementById('plDetailsView').hidden = true;
+    document.getElementById('playlistsGrid').hidden = false;
+}
+
+async function removeTrack(rowId, plId, plName) {
+    await sb.from('playlist_tracks').delete().eq('id', rowId);
+    openPlaylist(plId, plName);
+}
 </script>
 
 </body>
