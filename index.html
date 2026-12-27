@@ -2753,7 +2753,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 });
 </script>
-    <style>
+<style>
 #melora-search-view {
     display: none;
     width: 100%;
@@ -2790,7 +2790,7 @@ document.addEventListener('DOMContentLoaded', () => {
     width: 24px; height: 24px; font-size: 12px; color: #7d7a72;
     cursor: pointer; display: none; place-items: center;
 }
-.m-search-chips { display: flex; gap: 8px; margin: 16px 0 28px; }
+.m-search-chips { display: flex; gap: 8px; margin: 16px 0 28px; flex-wrap: wrap; }
 .m-chip {
     background: #efece4; border: none; border-radius: 20px;
     padding: 7px 16px; font-size: 13px; font-weight: 500;
@@ -2799,7 +2799,7 @@ document.addEventListener('DOMContentLoaded', () => {
 .m-chip.active { background: #1c1b18; color: #ffffff; }
 .m-search-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
     gap: 20px;
 }
 .m-track-card {
@@ -2808,6 +2808,8 @@ document.addEventListener('DOMContentLoaded', () => {
     border-radius: 14px;
     padding: 12px;
     cursor: pointer;
+    display: flex;
+    flex-direction: column;
     transition: transform 0.18s, border-color 0.18s;
 }
 .m-track-card:hover { transform: translateY(-3px); border-color: #ec7047; }
@@ -2823,6 +2825,20 @@ document.addEventListener('DOMContentLoaded', () => {
     font-size: 12px; color: #7d7a72; margin-top: 2px;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
+.m-lyric-match {
+    margin-top: 8px;
+    padding: 6px 8px;
+    background: #f6f4ef;
+    border-left: 2.5px solid #ec7047;
+    border-radius: 6px;
+    font-size: 11px;
+    color: #4a4842;
+    line-height: 1.35;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
 .m-explicit {
     display: inline-block; font-size: 10px; font-weight: 700;
     background: #efece4; color: #7d7a72; padding: 1px 5px;
@@ -2834,6 +2850,7 @@ document.addEventListener('DOMContentLoaded', () => {
 document.addEventListener('DOMContentLoaded', () => {
     const API_BASE = 'https://melora-api.fxtun.ru';
     let cachedTracks = [];
+    let lyricsLoaded = false;
     let searchFilter = 'all';
 
     const navItems = Array.from(document.querySelectorAll('a, button, div, span')).filter(el => {
@@ -2853,13 +2870,14 @@ document.addEventListener('DOMContentLoaded', () => {
         <h1 class="m-search-title">Поиск по Melora</h1>
         <div class="m-search-bar">
             <span style="color:#7d7a72;font-size:17px;">⌕</span>
-            <input type="text" id="meloraSearchInput" placeholder="Название трека или имя исполнителя...">
+            <input type="text" id="meloraSearchInput" placeholder="Название трека, исполнитель или строчка из песни...">
             <button class="m-search-clear" id="meloraSearchClear">✕</button>
         </div>
         <div class="m-search-chips">
             <button class="m-chip active" data-filter="all">Все</button>
             <button class="m-chip" data-filter="tracks">Треки</button>
             <button class="m-chip" data-filter="artists">Исполнители</button>
+            <button class="m-chip" data-filter="lyrics">По тексту</button>
         </div>
         <div id="meloraSearchResults" class="m-search-grid"></div>
     `;
@@ -2869,22 +2887,57 @@ document.addEventListener('DOMContentLoaded', () => {
     const clearEl = document.getElementById('meloraSearchClear');
     const resultsEl = document.getElementById('meloraSearchResults');
 
-    async function loadServerTracks() {
-        if (cachedTracks.length) return cachedTracks;
-        for (const endpoint of ['/tracks', '/api/tracks']) {
-            try {
-                const res = await fetch(API_BASE + endpoint);
-                if (res.ok) {
-                    const data = await res.json();
-                    const list = Array.isArray(data) ? data : (data.tracks || data.items || []);
-                    if (list.length) {
-                        cachedTracks = list;
-                        break;
+    async function loadServerTracksAndLyrics() {
+        if (!cachedTracks.length) {
+            for (const endpoint of ['/tracks', '/api/tracks']) {
+                try {
+                    const res = await fetch(API_BASE + endpoint);
+                    if (res.ok) {
+                        const data = await res.json();
+                        const list = Array.isArray(data) ? data : (data.tracks || data.items || []);
+                        if (list.length) {
+                            cachedTracks = list;
+                            break;
+                        }
                     }
-                }
-            } catch (e) {}
+                } catch (e) {}
+            }
         }
-        return cachedTracks;
+        renderSearchResults();
+
+        // Подгружаем тексты треков с /tracks/{id}/texts в фоне
+        if (!lyricsLoaded && cachedTracks.length) {
+            lyricsLoaded = true;
+            await Promise.all(cachedTracks.map(async (track) => {
+                if (track.id === undefined || track._lyrics !== undefined) return;
+                try {
+                    const res = await fetch(`${API_BASE}/tracks/${track.id}/texts`);
+                    if (res.ok) {
+                        const raw = await res.text();
+                        try {
+                            const parsed = JSON.parse(raw);
+                            track._lyrics = typeof parsed === 'string'
+                                ? parsed
+                                : (parsed.text || parsed.lyrics || parsed.texts || JSON.stringify(parsed));
+                        } catch {
+                            track._lyrics = raw;
+                        }
+                    } else {
+                        track._lyrics = '';
+                    }
+                } catch {
+                    track._lyrics = '';
+                }
+            }));
+            if (inputEl.value.trim()) renderSearchResults();
+        }
+    }
+
+    function findMatchingLine(lyrics, q) {
+        if (!lyrics || !q) return '';
+        const lines = lyrics.split(/\r?\n/);
+        const hit = lines.find(l => l.toLowerCase().includes(q));
+        return hit ? hit.trim() : '';
     }
 
     function renderSearchResults() {
@@ -2894,10 +2947,12 @@ document.addEventListener('DOMContentLoaded', () => {
         const filtered = cachedTracks.filter(t => {
             const title = (t.title || t.name || '').toLowerCase();
             const artist = (t.artist || t.author || '').toLowerCase();
+            const lyrics = (t._lyrics || t.lyrics || t.text || '').toLowerCase();
             if (!q) return true;
             if (searchFilter === 'tracks') return title.includes(q);
             if (searchFilter === 'artists') return artist.includes(q);
-            return title.includes(q) || artist.includes(q);
+            if (searchFilter === 'lyrics') return lyrics.includes(q);
+            return title.includes(q) || artist.includes(q) || lyrics.includes(q);
         });
 
         if (!filtered.length) {
@@ -2912,6 +2967,7 @@ document.addEventListener('DOMContentLoaded', () => {
             let cover = track.cover_url || track.cover || `${API_BASE}/tracks/${track.id}/cover`;
             if (cover.startsWith('/')) cover = API_BASE + cover;
             const isExplicit = track.explicit || track.is_explicit;
+            const matchedLine = q ? findMatchingLine(track._lyrics || track.lyrics || track.text || '', q) : '';
 
             const card = document.createElement('div');
             card.className = 'm-track-card';
@@ -2919,13 +2975,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 <img src="${cover}" alt="${title}" onerror="this.style.opacity='0.3'">
                 <div class="m-track-title">${title}${isExplicit ? '<span class="m-explicit">18+</span>' : ''}</div>
                 <div class="m-track-artist">${artist}</div>
+                ${matchedLine ? `<div class="m-lyric-match">«${matchedLine}»</div>` : ''}
             `;
             card.onclick = () => {
-                if (typeof window.playTrack === 'function') {
-                    window.playTrack(track);
-                } else if (typeof window.startTrack === 'function') {
-                    window.startTrack(track);
-                } else {
+                if (typeof window.playTrack === 'function') window.playTrack(track);
+                else if (typeof window.startTrack === 'function') window.startTrack(track);
+                else {
                     const audioEl = document.querySelector('audio');
                     let src = track.audio_url || track.stream_url || `${API_BASE}/tracks/${track.id}/stream`;
                     if (src.startsWith('/')) src = API_BASE + src;
@@ -2951,8 +3006,8 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
         if (open) {
-            resultsEl.innerHTML = '<div style="grid-column:1/-1;color:#7d7a72;">Загружаем треки с сервера...</div>';
-            loadServerTracks().then(renderSearchResults);
+            resultsEl.innerHTML = '<div style="grid-column:1/-1;color:#7d7a72;">Загружаем треки и тексты с сервера...</div>';
+            loadServerTracksAndLyrics();
             setTimeout(() => inputEl.focus(), 50);
         }
     }
