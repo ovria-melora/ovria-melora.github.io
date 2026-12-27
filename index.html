@@ -3173,6 +3173,37 @@ document.addEventListener('DOMContentLoaded', () => {
     pendingTrack = null;
   }
 </script>
+    <script>
+  document.addEventListener('DOMContentLoaded', () => {
+    // Находим в меню кнопку или ссылку "Плейлисты"
+    const navItems = document.querySelectorAll('a, button, div, span, li');
+    navItems.forEach(el => {
+      if (el.children.length === 0 && el.textContent.trim() === 'Плейлисты') {
+        // Клонируем элемент, чтобы полностью сбросить старый обработчик с заглушкой
+        const cleanBtn = el.cloneNode(true);
+        el.parentNode.replaceChild(cleanBtn, el);
+
+        cleanBtn.style.cursor = 'pointer';
+        cleanBtn.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+
+          // Подсвечиваем активную вкладку в меню
+          document.querySelectorAll('.active').forEach(a => a.classList.remove('active'));
+          cleanBtn.classList.add('active');
+
+          // Скрываем основные секции "Обзора", если они есть, и открываем "Плейлисты"
+          const mainSections = document.querySelectorAll('main > section, .main-content > div, #overview-section, #search-section');
+          mainSections.forEach(sec => {
+            if (sec.id !== 'melora-playlists-view') sec.style.display = 'none';
+          });
+
+          openPlaylistsTab();
+        });
+      }
+    });
+  });
+</script>
 
 </body>
     <div class="app-promo" id="appPromo" hidden>
