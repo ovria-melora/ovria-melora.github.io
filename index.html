@@ -3267,6 +3267,45 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 });
 </script>
+    <style>
+  .melora-modal-force-hide {
+    display: none !important;
+  }
+</style>
+
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    ['auth-modal', 'add-to-playlist-modal'].forEach(id => {
+      document.querySelectorAll('#' + id).forEach(el => {
+        el.classList.add('melora-modal-force-hide');
+      });
+    });
+
+    // Переопределяем функции открытия/закрытия через этот надёжный класс
+    window.openAuthModal = () => {
+      document.getElementById('auth-modal')?.classList.remove('melora-modal-force-hide');
+      document.getElementById('auth-modal').style.display = 'flex';
+    };
+    window.closeAuthModal = () => {
+      document.getElementById('auth-modal')?.classList.add('melora-modal-force-hide');
+    };
+    window.openAddTrackModal = async (track) => {
+      const { data: { user } } = await sb.auth.getUser();
+      if (!user) return openAuthModal();
+      pendingTrack = track;
+      const modal = document.getElementById('add-to-playlist-modal');
+      modal.classList.remove('melora-modal-force-hide');
+      modal.style.display = 'flex';
+      const container = document.getElementById('select-playlist-list');
+      container.innerHTML = '<div style="color:#888;">Загрузка...</div>';
+      const { data } = await sb.from('playlists').select('*').order('created_at', { ascending: false });
+      container.innerHTML = (!data || !data.length)
+        ? '<div style="color:#777; font-size:13px;">Сначала создайте плейлист во вкладке «Плейлисты».</div>'
+        : data.map(pl => `<button onclick="confirmAddTrack(${pl.id})" style="text-align:left; padding:10px 12px; border-radius:8px; border:1px solid #dcd5c9; background:#fff; color:#1a1a1a; cursor:pointer; font-weight:500;">+ ${pl.name}</button>`).join('');
+    };
+    document.querySelector('#add-to-playlist-modal button')?.setAttribute('onclick', "document.getElementById('add-to-playlist-modal').classList.add('melora-modal-force-hide')");
+  });
+</script>
 
 </body>
     <div class="app-promo" id="appPromo" hidden>
