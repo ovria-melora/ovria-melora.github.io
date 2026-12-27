@@ -1353,9 +1353,15 @@ main {
     </style>
 
 </style>
+<script>
+  document.write('<scr' + 'ipt src="https://cdn.' + 'jsdelivr.net/npm/@supabase/supabase-js@2"></scr' + 'ipt>');
+</script>
 </head>
 
 <body>
+
+    <div id="melora-auth-bar" ...> ... </div>
+    <div id="auth-modal" ...> ... </div>
 
     <div class="fireser-promo-overlay" id="fireserPromo">
     <button class="fireser-promo-close" onclick="closeFireserPromo()" title="Закрыть">✕</button>
@@ -2381,6 +2387,91 @@ if ('mediaSession' in navigator) {
         if (d.seekTime != null) audio.currentTime = d.seekTime;
     });
 }
+</script>
+    <script>
+  const SUPABASE_URL = 'https://xawcangbxxwldtocmjxa.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_N_3Up63N3NrhdJ-F5Cly8g_LYUU-Lfo';
+  const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+  let authMode = 'login';
+
+  function openAuthModal() {
+    document.getElementById('auth-modal').style.display = 'flex';
+    document.getElementById('auth-error').style.display = 'none';
+  }
+
+  function closeAuthModal() {
+    document.getElementById('auth-modal').style.display = 'none';
+  }
+
+  function switchAuthTab(mode) {
+    authMode = mode;
+    const isReg = mode === 'register';
+    document.getElementById('auth-username').style.display = isReg ? 'block' : 'none';
+    document.getElementById('auth-username').required = isReg;
+    document.getElementById('auth-submit-btn').textContent = isReg ? 'Создать аккаунт' : 'Войти в аккаунт';
+    document.getElementById('tab-login').style.background = isReg ? '#252530' : '#7c5cff';
+    document.getElementById('tab-login').style.color = isReg ? '#aaa' : '#fff';
+    document.getElementById('tab-register').style.background = isReg ? '#7c5cff' : '#252530';
+    document.getElementById('tab-register').style.color = isReg ? '#fff' : '#aaa';
+    document.getElementById('auth-error').style.display = 'none';
+  }
+
+  async function handleAuthSubmit(e) {
+    e.preventDefault();
+    const email = document.getElementById('auth-email').value.trim();
+    const password = document.getElementById('auth-password').value;
+    const username = document.getElementById('auth-username').value.trim();
+    const errorBox = document.getElementById('auth-error');
+    const submitBtn = document.getElementById('auth-submit-btn');
+
+    errorBox.style.display = 'none';
+    submitBtn.disabled = true;
+
+    let result;
+    if (authMode === 'register') {
+      result = await sb.auth.signUp({
+        email,
+        password,
+        options: { data: { username: username || email.split('@')[0] } }
+      });
+    } else {
+      result = await sb.auth.signInWithPassword({ email, password });
+    }
+
+    submitBtn.disabled = false;
+
+    if (result.error) {
+      errorBox.textContent = result.error.message;
+      errorBox.style.display = 'block';
+    } else {
+      closeAuthModal();
+      document.getElementById('auth-form').reset();
+    }
+  }
+
+  async function logoutUser() {
+    await sb.auth.signOut();
+  }
+
+  sb.auth.onAuthStateChange((event, session) => {
+    const user = session?.user;
+    const greeting = document.getElementById('user-greeting');
+    const openBtn = document.getElementById('open-auth-btn');
+    const logoutBtn = document.getElementById('logout-btn');
+
+    if (user) {
+      const name = user.user_metadata?.username || user.email;
+      greeting.textContent = `Привет, ${name}`;
+      greeting.style.display = 'inline';
+      openBtn.style.display = 'none';
+      logoutBtn.style.display = 'inline-block';
+    } else {
+      greeting.style.display = 'none';
+      openBtn.style.display = 'inline-block';
+      logoutBtn.style.display = 'none';
+    }
+  });
 </script>
 
 </body>
