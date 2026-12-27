@@ -1363,8 +1363,11 @@ main {
 
 <body>
 
-    <div id="melora-auth-bar" ...> ... </div>
-    <div id="auth-modal" ...> ... </div>
+    <div id="melora-auth-bar" style="display:inline-flex; gap:10px; align-items:center; margin-left:auto; margin-right:16px;">
+  <span id="user-greeting" style="display:none; color:#1a1a1a; font-weight:600; font-size:14px;"></span>
+  <button id="open-auth-btn" type="button" onclick="event.stopPropagation(); openAuthModal();" style="padding:7px 16px; border-radius:8px; border:none; background:#e85d2a; color:#fff; cursor:pointer; font-weight:600; font-size:13px;">Войти</button>
+  <button id="logout-btn" type="button" onclick="event.stopPropagation(); logoutUser();" style="display:none; padding:7px 12px; border-radius:8px; border:1px solid #ccc; background:transparent; color:#333; cursor:pointer; font-size:13px;">Выйти</button>
+</div>
 
     <div class="fireser-promo-overlay" id="fireserPromo">
     <button class="fireser-promo-close" onclick="closeFireserPromo()" title="Закрыть">✕</button>
@@ -1394,10 +1397,6 @@ function closeFireserPromo() {
         <button>♫ Моя музыка</button>
         <button>♥ Избранное</button>
         <div id="melora-auth-bar" style="display:inline-flex; gap:10px; align-items:center; margin-left:auto;">
-  <span id="user-greeting" style="display:none; color:#fff; font-weight:600; font-size:14px;"></span>
-  <button id="open-auth-btn" onclick="openAuthModal()" style="padding:7px 16px; border-radius:8px; border:none; background:#7c5cff; color:#fff; cursor:pointer; font-weight:600;">Войти</button>
-  <button id="logout-btn" onclick="logoutUser()" style="display:none; padding:7px 12px; border-radius:8px; border:1px solid #444; background:transparent; color:#ccc; cursor:pointer;">Выйти</button>
-</div>
     </nav>
 
     <button class="account">♟</button>
