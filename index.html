@@ -3199,18 +3199,7 @@ document.addEventListener('DOMContentLoaded', () => {
           cleanBtn.addEventListener('click', (e) => {
             e.preventDefault();
             e.stopPropagation();
-
-            document.querySelectorAll('.active').forEach(a => a.classList.remove('active'));
-            cleanBtn.classList.add('active');
-
-            if (todaySection) todaySection.style.display = 'none';
-            openPlaylistsTab();
-          });
-        } else {
-          // При клике на Обзор / Поиск / Моя музыка — прячем Плейлисты и возвращаем основной контент
-          el.addEventListener('click', () => {
-            if (playlistsView) playlistsView.style.display = 'none';
-            if (todaySection && text === 'Обзор') todaySection.style.display = '';
+            window.location.href = 'playlists.html';
           });
         }
       }
