@@ -2753,6 +2753,225 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 });
 </script>
+    <style>
+#melora-search-view {
+    display: none;
+    width: 100%;
+    max-width: 1360px;
+    margin: 0 auto;
+    padding: 32px 48px 110px;
+    min-height: calc(100vh - 140px);
+}
+.m-search-title {
+    font-family: 'Instrument Serif', Georgia, serif;
+    font-size: 44px;
+    font-weight: 400;
+    color: #1c1b18;
+    margin-bottom: 18px;
+}
+.m-search-bar {
+    display: flex;
+    align-items: center;
+    background: #ffffff;
+    border: 1.5px solid #e3dfd5;
+    border-radius: 16px;
+    padding: 14px 20px;
+    gap: 12px;
+    max-width: 680px;
+    box-shadow: 0 4px 18px rgba(0,0,0,0.03);
+}
+.m-search-bar:focus-within { border-color: #ec7047; }
+.m-search-bar input {
+    flex: 1; border: none; outline: none; background: transparent;
+    font-family: inherit; font-size: 16px; color: #1c1b18;
+}
+.m-search-clear {
+    background: #efece4; border: none; border-radius: 50%;
+    width: 24px; height: 24px; font-size: 12px; color: #7d7a72;
+    cursor: pointer; display: none; place-items: center;
+}
+.m-search-chips { display: flex; gap: 8px; margin: 16px 0 28px; }
+.m-chip {
+    background: #efece4; border: none; border-radius: 20px;
+    padding: 7px 16px; font-size: 13px; font-weight: 500;
+    color: #7d7a72; cursor: pointer;
+}
+.m-chip.active { background: #1c1b18; color: #ffffff; }
+.m-search-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
+    gap: 20px;
+}
+.m-track-card {
+    background: #ffffff;
+    border: 1px solid #e3dfd5;
+    border-radius: 14px;
+    padding: 12px;
+    cursor: pointer;
+    transition: transform 0.18s, border-color 0.18s;
+}
+.m-track-card:hover { transform: translateY(-3px); border-color: #ec7047; }
+.m-track-card img {
+    width: 100%; aspect-ratio: 1 / 1; object-fit: cover;
+    border-radius: 10px; background: #efece4; margin-bottom: 10px;
+}
+.m-track-title {
+    font-size: 14px; font-weight: 600; color: #1c1b18;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.m-track-artist {
+    font-size: 12px; color: #7d7a72; margin-top: 2px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.m-explicit {
+    display: inline-block; font-size: 10px; font-weight: 700;
+    background: #efece4; color: #7d7a72; padding: 1px 5px;
+    border-radius: 4px; margin-left: 5px;
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const API_BASE = 'https://melora-api.fxtun.ru';
+    let cachedTracks = [];
+    let searchFilter = 'all';
+
+    const navItems = Array.from(document.querySelectorAll('a, button, div, span')).filter(el => {
+        const t = el.textContent.trim();
+        return el.children.length <= 1 && (t === 'Обзор' || t.includes('Поиск') && t.length < 15);
+    });
+    const overviewBtn = navItems.find(el => el.textContent.trim() === 'Обзор');
+    const searchBtn = navItems.find(el => el.textContent.includes('Поиск') && el.textContent.length < 15);
+    if (!searchBtn) return;
+
+    const headerEl = document.querySelector('header, nav') || searchBtn.closest('div').parentElement;
+    const playerEl = document.querySelector('footer, [class*="player"], [id*="player"]');
+
+    const searchView = document.createElement('div');
+    searchView.id = 'melora-search-view';
+    searchView.innerHTML = `
+        <h1 class="m-search-title">Поиск по Melora</h1>
+        <div class="m-search-bar">
+            <span style="color:#7d7a72;font-size:17px;">⌕</span>
+            <input type="text" id="meloraSearchInput" placeholder="Название трека или имя исполнителя...">
+            <button class="m-search-clear" id="meloraSearchClear">✕</button>
+        </div>
+        <div class="m-search-chips">
+            <button class="m-chip active" data-filter="all">Все</button>
+            <button class="m-chip" data-filter="tracks">Треки</button>
+            <button class="m-chip" data-filter="artists">Исполнители</button>
+        </div>
+        <div id="meloraSearchResults" class="m-search-grid"></div>
+    `;
+    headerEl.insertAdjacentElement('afterend', searchView);
+
+    const inputEl = document.getElementById('meloraSearchInput');
+    const clearEl = document.getElementById('meloraSearchClear');
+    const resultsEl = document.getElementById('meloraSearchResults');
+
+    async function loadServerTracks() {
+        if (cachedTracks.length) return cachedTracks;
+        for (const endpoint of ['/tracks', '/api/tracks']) {
+            try {
+                const res = await fetch(API_BASE + endpoint);
+                if (res.ok) {
+                    const data = await res.json();
+                    const list = Array.isArray(data) ? data : (data.tracks || data.items || []);
+                    if (list.length) {
+                        cachedTracks = list;
+                        break;
+                    }
+                }
+            } catch (e) {}
+        }
+        return cachedTracks;
+    }
+
+    function renderSearchResults() {
+        const q = inputEl.value.trim().toLowerCase();
+        clearEl.style.display = q ? 'grid' : 'none';
+
+        const filtered = cachedTracks.filter(t => {
+            const title = (t.title || t.name || '').toLowerCase();
+            const artist = (t.artist || t.author || '').toLowerCase();
+            if (!q) return true;
+            if (searchFilter === 'tracks') return title.includes(q);
+            if (searchFilter === 'artists') return artist.includes(q);
+            return title.includes(q) || artist.includes(q);
+        });
+
+        if (!filtered.length) {
+            resultsEl.innerHTML = `<div style="grid-column:1/-1;color:#7d7a72;padding:24px 0;">Ничего не найдено по запросу «${inputEl.value}»</div>`;
+            return;
+        }
+
+        resultsEl.innerHTML = '';
+        filtered.forEach(track => {
+            const title = track.title || track.name || 'Без названия';
+            const artist = track.artist || track.author || 'Melora';
+            let cover = track.cover_url || track.cover || `${API_BASE}/tracks/${track.id}/cover`;
+            if (cover.startsWith('/')) cover = API_BASE + cover;
+            const isExplicit = track.explicit || track.is_explicit;
+
+            const card = document.createElement('div');
+            card.className = 'm-track-card';
+            card.innerHTML = `
+                <img src="${cover}" alt="${title}" onerror="this.style.opacity='0.3'">
+                <div class="m-track-title">${title}${isExplicit ? '<span class="m-explicit">18+</span>' : ''}</div>
+                <div class="m-track-artist">${artist}</div>
+            `;
+            card.onclick = () => {
+                if (typeof window.playTrack === 'function') {
+                    window.playTrack(track);
+                } else if (typeof window.startTrack === 'function') {
+                    window.startTrack(track);
+                } else {
+                    const audioEl = document.querySelector('audio');
+                    let src = track.audio_url || track.stream_url || `${API_BASE}/tracks/${track.id}/stream`;
+                    if (src.startsWith('/')) src = API_BASE + src;
+                    if (audioEl) { audioEl.src = src; audioEl.play(); }
+                }
+            };
+            resultsEl.appendChild(card);
+        });
+    }
+
+    function toggleSearch(open) {
+        Array.from(document.body.children).forEach(el => {
+            if (el === headerEl || el === playerEl || el.tagName === 'SCRIPT' || el.tagName === 'STYLE') return;
+            if (el === searchView) {
+                el.style.display = open ? 'block' : 'none';
+            } else {
+                if (open) {
+                    el.dataset.prevDisplay = el.style.display || '';
+                    el.style.display = 'none';
+                } else {
+                    el.style.display = el.dataset.prevDisplay || '';
+                }
+            }
+        });
+        if (open) {
+            resultsEl.innerHTML = '<div style="grid-column:1/-1;color:#7d7a72;">Загружаем треки с сервера...</div>';
+            loadServerTracks().then(renderSearchResults);
+            setTimeout(() => inputEl.focus(), 50);
+        }
+    }
+
+    searchBtn.addEventListener('click', e => { e.preventDefault(); toggleSearch(true); });
+    if (overviewBtn) overviewBtn.addEventListener('click', e => { e.preventDefault(); toggleSearch(false); });
+    inputEl.addEventListener('input', renderSearchResults);
+    clearEl.addEventListener('click', () => { inputEl.value = ''; renderSearchResults(); inputEl.focus(); });
+
+    searchView.querySelectorAll('.m-chip').forEach(chip => {
+        chip.onclick = () => {
+            searchView.querySelectorAll('.m-chip').forEach(c => c.classList.remove('active'));
+            chip.classList.add('active');
+            searchFilter = chip.dataset.filter;
+            renderSearchResults();
+        };
+    });
+});
+</script>
 
 </body>
     <div class="app-promo" id="appPromo" hidden>
