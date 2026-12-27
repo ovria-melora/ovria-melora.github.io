@@ -3027,6 +3027,152 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 });
 </script>
+    <!-- Раздел "Плейлисты" (показывается при клике на вкладку Плейлисты) -->
+<div id="melora-playlists-view" style="display:none; max-width:860px; margin:24px auto; padding:24px; background:#fbf8f3; border:1px solid #e5dfd5; border-radius:16px; font-family:sans-serif;">
+  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+    <h2 style="margin:0; font-size:20px; color:#1a1a1a;">Мои плейлисты</h2>
+    <button onclick="createNewPlaylist()" style="padding:8px 16px; border-radius:8px; border:none; background:#e85d2a; color:#fff; font-weight:600; cursor:pointer; font-size:13px;">+ Создать плейлист</button>
+  </div>
+
+  <!-- Сетка плейлистов -->
+  <div id="playlists-grid" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(180px, 1fr)); gap:14px;"></div>
+
+  <!-- Открытый плейлист со списком треков -->
+  <div id="playlist-details" style="display:none; margin-top:20px; padding-top:20px; border-top:1px solid #e5dfd5;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+      <h3 id="opened-playlist-title" style="margin:0; color:#1a1a1a; font-size:17px;"></h3>
+      <button onclick="closePlaylistDetails()" style="padding:6px 12px; border-radius:8px; border:1px solid #dcd5c9; background:#fff; color:#555; cursor:pointer; font-size:12px;">← Назад к списку</button>
+    </div>
+    <div id="opened-playlist-tracks" style="display:flex; flex-direction:column; gap:8px;"></div>
+  </div>
+</div>
+
+<!-- Окно выбора плейлиста при добавлении трека -->
+<div id="add-to-playlist-modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.45); backdrop-filter:blur(4px); align-items:center; justify-content:center; z-index:9999; font-family:sans-serif;">
+  <div style="background:#fbf8f3; border:1px solid #e5dfd5; border-radius:16px; padding:24px; width:100%; max-width:340px; position:relative;">
+    <button onclick="document.getElementById('add-to-playlist-modal').style.display='none'" style="position:absolute; top:12px; right:14px; background:none; border:none; color:#888; font-size:18px; cursor:pointer;">✕</button>
+    <h3 style="margin:0 0 14px 0; font-size:16px; color:#1a1a1a;">Добавить в плейлист</h3>
+    <div id="select-playlist-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+  </div>
+</div>
+
+<script>
+  let pendingTrack = null;
+
+  // Вызывай эту функцию при клике на вкладку "Плейлисты" в верхнем меню
+  async function openPlaylistsTab() {
+    document.getElementById('melora-playlists-view').style.display = 'block';
+    closePlaylistDetails();
+    await loadUserPlaylists();
+  }
+
+  async function loadUserPlaylists() {
+    const grid = document.getElementById('playlists-grid');
+    const { data: { user } } = await sb.auth.getUser();
+
+    if (!user) {
+      grid.innerHTML = '<div style="color:#777; grid-column:1/-1;">Войдите в аккаунт, чтобы создавать и сохранять плейлисты.</div>';
+      return;
+    }
+
+    const { data, error } = await sb.from('playlists').select('*').order('created_at', { ascending: false });
+    if (error || !data || data.length === 0) {
+      grid.innerHTML = '<div style="color:#777; grid-column:1/-1;">У вас пока нет плейлистов. Нажмите «+ Создать плейлист».</div>';
+      return;
+    }
+
+    grid.innerHTML = data.map(pl => `
+      <div onclick="openSinglePlaylist(${pl.id}, '${pl.name.replace(/'/g, "\\'")}')" style="padding:16px; background:#fff; border:1px solid #ece6dc; border-radius:12px; cursor:pointer;">
+        <div style="font-weight:600; color:#1a1a1a; font-size:15px; margin-bottom:4px;">${pl.name}</div>
+        <div style="color:#888; font-size:12px;">Открыть подборку →</div>
+      </div>
+    `).join('');
+  }
+
+  async function createNewPlaylist() {
+    const { data: { user } } = await sb.auth.getUser();
+    if (!user) return openAuthModal();
+
+    const name = prompt('Название нового плейлиста:');
+    if (!name || !name.trim()) return;
+
+    await sb.from('playlists').insert({ user_id: user.id, name: name.trim() });
+    await loadUserPlaylists();
+  }
+
+  async function openSinglePlaylist(playlistId, playlistName) {
+    document.getElementById('playlists-grid').style.display = 'none';
+    document.getElementById('playlist-details').style.display = 'block';
+    document.getElementById('opened-playlist-title').textContent = playlistName;
+
+    const list = document.getElementById('opened-playlist-tracks');
+    list.innerHTML = '<div style="color:#888;">Загрузка треков...</div>';
+
+    const { data } = await sb.from('playlist_tracks').select('*').eq('playlist_id', playlistId).order('created_at', { ascending: true });
+    if (!data || data.length === 0) {
+      list.innerHTML = '<div style="color:#888;">В этом плейлисте пока пусто.</div>';
+      return;
+    }
+
+    list.innerHTML = data.map(t => `
+      <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 14px; background:#fff; border:1px solid #ece6dc; border-radius:10px;">
+        <div>
+          <div style="font-weight:600; color:#1a1a1a; font-size:14px;">${t.track_title}</div>
+          <div style="color:#777; font-size:12px;">${t.track_artist}</div>
+        </div>
+        <button onclick="removeTrackFromPlaylist(${t.id}, ${playlistId}, '${playlistName.replace(/'/g, "\\'")}')" style="background:none; border:none; color:#999; cursor:pointer; font-size:13px;">Удалить</button>
+      </div>
+    `).join('');
+  }
+
+  function closePlaylistDetails() {
+    document.getElementById('playlist-details').style.display = 'none';
+    document.getElementById('playlists-grid').style.display = 'grid';
+  }
+
+  async function removeTrackFromPlaylist(rowId, playlistId, playlistName) {
+    await sb.from('playlist_tracks').delete().eq('id', rowId);
+    openSinglePlaylist(playlistId, playlistName);
+  }
+
+  // Вызывай эту функцию при клике на кнопку "+" у любого трека: openAddTrackModal({ title, artist, file })
+  async function openAddTrackModal(track) {
+    const { data: { user } } = await sb.auth.getUser();
+    if (!user) return openAuthModal();
+
+    pendingTrack = track;
+    const modal = document.getElementById('add-to-playlist-modal');
+    const container = document.getElementById('select-playlist-list');
+    modal.style.display = 'flex';
+    container.innerHTML = '<div style="color:#888;">Загрузка...</div>';
+
+    const { data } = await sb.from('playlists').select('*').order('created_at', { ascending: false });
+    if (!data || data.length === 0) {
+      container.innerHTML = '<div style="color:#777; font-size:13px;">Сначала создайте плейлист во вкладке «Плейлисты».</div>';
+      return;
+    }
+
+    container.innerHTML = data.map(pl => `
+      <button onclick="confirmAddTrack(${pl.id})" style="text-align:left; padding:10px 12px; border-radius:8px; border:1px solid #dcd5c9; background:#fff; color:#1a1a1a; cursor:pointer; font-weight:500;">+ ${pl.name}</button>
+    `).join('');
+  }
+
+  async function confirmAddTrack(playlistId) {
+    const { data: { user } } = await sb.auth.getUser();
+    if (!user || !pendingTrack) return;
+
+    await sb.from('playlist_tracks').insert({
+      playlist_id: playlistId,
+      user_id: user.id,
+      track_title: pendingTrack.title,
+      track_artist: pendingTrack.artist,
+      track_file: pendingTrack.file
+    });
+
+    document.getElementById('add-to-playlist-modal').style.display = 'none';
+    pendingTrack = null;
+  }
+</script>
 
 </body>
     <div class="app-promo" id="appPromo" hidden>
