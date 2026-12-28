@@ -3267,46 +3267,61 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 });
 </script>
-    <script>
-if (!window.sb) {
-    const SUPABASE_URL = 'https://xawcangbxxwldtocmjxa.' + 'supabase.co';
-    const SUPABASE_KEY = 'sb_publishable_N_3Up63N3NrhdJ-F5Cly8g_LYUU-Lfo';
-    window.sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-}
+<script>
+// Привязываем существующий клиент sb к window.sb
+const clientSb = (typeof sb !== 'undefined') ? sb : window.sb;
 
-let pendingTrack = null;
 let likedPlaylistId = null;
 let likedTrackIds = new Set();
 
-// Находим или автоматически создаём плейлист "Любимые треки"
+// Обновляем цвет сердечка в плеере: оранжевое = трек в любимых, серое = нет
+function syncHeartIcon() {
+    const heartBtn = document.querySelector('.player-tools .heart');
+    if (!heartBtn) return;
+
+    const currentTrack = (typeof meloraTracks !== 'undefined' && currentTrackIndex >= 0)
+        ? meloraTracks[currentTrackIndex]
+        : null;
+
+    const isLiked = currentTrack && likedTrackIds.has(String(currentTrack.id));
+    heartBtn.style.color = isLiked ? 'var(--orange)' : 'var(--gray)';
+    heartBtn.title = isLiked ? 'Убрать из «Любимых треков»' : 'Добавить в «Любимые треки»';
+}
+
 async function ensureLikedPlaylist(userId) {
     if (likedPlaylistId) return likedPlaylistId;
 
-    const { data } = await window.sb
+    const { data, error } = await clientSb
         .from('playlists')
         .select('id')
         .eq('user_id', userId)
-        .eq('name', 'Любимые треки')
-        .maybeSingle();
+        .eq('name', 'Любимые треки');
 
-    if (data) {
-        likedPlaylistId = data.id;
+    if (data && data.length > 0) {
+        likedPlaylistId = data[0].id;
     } else {
-        const { data: created } = await window.sb
+        const { data: created, error: insErr } = await clientSb
             .from('playlists')
             .insert({ user_id: userId, name: 'Любимые треки' })
-            .select('id')
-            .single();
-        if (created) likedPlaylistId = created.id;
+            .select('id');
+
+        if (insErr) {
+            console.error('Ошибка создания Любимых треков:', insErr);
+            notify('Ошибка БД: ' + insErr.message);
+            return null;
+        }
+        if (created && created.length > 0) {
+            likedPlaylistId = created[0].id;
+        }
     }
 
-    // Загружаем список ID лайкнутых треков для подсветки сердечка
     if (likedPlaylistId) {
-        const { data: tracks } = await window.sb
+        const { data: tracks } = await clientSb
             .from('playlist_tracks')
             .select('track_file')
             .eq('playlist_id', likedPlaylistId);
         likedTrackIds = new Set((tracks || []).map(t => String(t.track_file)));
+        syncHeartIcon();
     }
     return likedPlaylistId;
 }
@@ -3315,7 +3330,7 @@ async function loadPlaylists() {
     const grid = document.getElementById('playlistsGrid');
     if (!grid) return;
 
-    const { data: { user } } = await window.sb.auth.getUser();
+    const { data: { user } } = await clientSb.auth.getUser();
     if (!user) {
         grid.innerHTML = '<p style="color:var(--gray); grid-column:1/-1;">Войдите в аккаунт, чтобы видеть «Любимые треки» и свои плейлисты.</p>';
         return;
@@ -3323,13 +3338,12 @@ async function loadPlaylists() {
 
     await ensureLikedPlaylist(user.id);
 
-    const { data } = await window.sb
+    const { data } = await clientSb
         .from('playlists')
         .select('*')
         .order('created_at', { ascending: true });
 
     const list = data || [];
-    // Ставим "Любимые треки" всегда на первое место
     list.sort((a, b) => (a.name === 'Любимые треки' ? -1 : b.name === 'Любимые треки' ? 1 : 0));
 
     grid.innerHTML = list.map(pl => {
@@ -3350,13 +3364,13 @@ async function loadPlaylists() {
 }
 
 async function createPlaylist() {
-    const { data: { user } } = await window.sb.auth.getUser();
+    const { data: { user } } = await clientSb.auth.getUser();
     if (!user) return openAuthModal();
 
     const name = prompt('Название нового плейлиста:');
     if (!name || !name.trim()) return;
 
-    await window.sb.from('playlists').insert({ user_id: user.id, name: name.trim() });
+    await clientSb.from('playlists').insert({ user_id: user.id, name: name.trim() });
     notify('Плейлист создан');
     loadPlaylists();
 }
@@ -3369,7 +3383,7 @@ async function openPlaylist(id, name) {
     const list = document.getElementById('plTracksList');
     list.innerHTML = '<p style="color:var(--gray);">Загружаем треки...</p>';
 
-    const { data } = await window.sb
+    const { data } = await clientSb
         .from('playlist_tracks')
         .select('*')
         .eq('playlist_id', id)
@@ -3398,17 +3412,21 @@ function backToPlaylists() {
 }
 
 async function removeTrack(rowId, plId, plName, trackFile) {
-    await window.sb.from('playlist_tracks').delete().eq('id', rowId);
-    if (plId === likedPlaylistId) likedTrackIds.delete(String(trackFile));
+    await clientSb.from('playlist_tracks').delete().eq('id', rowId);
+    if (plId === likedPlaylistId) {
+        likedTrackIds.delete(String(trackFile));
+        syncHeartIcon();
+    }
     notify('Трек удалён');
     openPlaylist(plId, plName);
 }
 
-// Сердечко ♥ в нижнем плеере -> добавляет или убирает трек из "Любимых треков"
 document.addEventListener('DOMContentLoaded', () => {
+    // 1. Делаем сердечко изначально серым и привязываем клик
     const oldHeart = document.querySelector('.player-tools .heart');
     if (oldHeart) {
         const heartBtn = oldHeart.cloneNode(true);
+        heartBtn.style.color = 'var(--gray)';
         oldHeart.parentNode.replaceChild(heartBtn, oldHeart);
 
         heartBtn.addEventListener('click', async () => {
@@ -3418,18 +3436,21 @@ document.addEventListener('DOMContentLoaded', () => {
 
             if (!currentTrack) return notify('Сначала включи трек');
 
-            const { data: { user } } = await window.sb.auth.getUser();
+            const { data: { user } } = await clientSb.auth.getUser();
             if (!user) return openAuthModal();
 
             const plId = await ensureLikedPlaylist(user.id);
+            if (!plId) return;
+
             const tid = String(currentTrack.id);
 
             if (likedTrackIds.has(tid)) {
-                await window.sb.from('playlist_tracks').delete().eq('playlist_id', plId).eq('track_file', tid);
+                await clientSb.from('playlist_tracks').delete().eq('playlist_id', plId).eq('track_file', tid);
                 likedTrackIds.delete(tid);
+                syncHeartIcon();
                 notify('Убрано из «Любимых треков»');
             } else {
-                await window.sb.from('playlist_tracks').insert({
+                await clientSb.from('playlist_tracks').insert({
                     playlist_id: plId,
                     user_id: user.id,
                     track_title: currentTrack.title,
@@ -3437,14 +3458,32 @@ document.addEventListener('DOMContentLoaded', () => {
                     track_file: tid
                 });
                 likedTrackIds.add(tid);
+                syncHeartIcon();
                 notify('Добавлено в «Любимые треки» ♥');
             }
 
-            if (!document.getElementById('playlistsTab').hidden) {
+            const plTab = document.getElementById('playlistsTab');
+            if (plTab && plTab.style.display !== 'none') {
                 loadPlaylists();
             }
         });
     }
+
+    // 2. Следим за сменой трека в плеере, чтобы сердечко само загоралось на лайкнутых песнях
+    if (typeof audio !== 'undefined') {
+        audio.addEventListener('loadstart', syncHeartIcon);
+    }
+
+    // 3. Обновляем плейлисты при входе/выходе из аккаунта
+    clientSb.auth.onAuthStateChange((event, session) => {
+        if (session?.user) {
+            loadPlaylists();
+        } else {
+            likedPlaylistId = null;
+            likedTrackIds.clear();
+            syncHeartIcon();
+        }
+    });
 
     loadPlaylists();
 });
