@@ -1349,6 +1349,35 @@ main {
         padding: 40px 6px 80px 0;
     }
 }
+    /* SKELETON SHIMMER */
+.skel {
+    background: #e5dccd;
+    position: relative;
+    overflow: hidden;
+    border-radius: 4px;
+}
+
+.skel::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(
+        90deg,
+        transparent 0%,
+        rgba(255, 255, 255, 0.55) 50%,
+        transparent 100%
+    );
+    animation: meloraShimmer 1.4s infinite;
+}
+
+@keyframes meloraShimmer {
+    100% { transform: translateX(100%); }
+}
+
+.skel-cover { width: 100%; aspect-ratio: 1; margin-bottom: 10px; }
+.skel-title { height: 15px; width: 78%; margin-bottom: 6px; }
+.skel-sub   { height: 12px; width: 52%; }
     
     </style>
 
@@ -1474,8 +1503,12 @@ function closeFireserPromo() {
         <button class="see-all">Показать всё →</button>
     </div>
 
-    <div class="albums" id="meloraTracks">
-        <p>Загружаем музыку...</p>
+        <div class="albums" id="meloraTracks">
+        <article class="album"><div class="skel skel-cover"></div><div class="skel skel-title"></div><div class="skel skel-sub"></div></article>
+        <article class="album"><div class="skel skel-cover"></div><div class="skel skel-title"></div><div class="skel skel-sub"></div></article>
+        <article class="album"><div class="skel skel-cover"></div><div class="skel skel-title"></div><div class="skel skel-sub"></div></article>
+        <article class="album"><div class="skel skel-cover"></div><div class="skel skel-title"></div><div class="skel skel-sub"></div></article>
+        <article class="album"><div class="skel skel-cover"></div><div class="skel skel-title"></div><div class="skel skel-sub"></div></article>
     </div>
 
 </section>
