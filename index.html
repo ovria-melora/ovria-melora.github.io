@@ -3225,19 +3225,23 @@ document.addEventListener('DOMContentLoaded', () => {
     color: var(--gray);
     margin: 8px 0 22px;
   }
-  .blob-play-btn {
+    .blob-play-btn {
     background: var(--orange);
     color: #fff;
     border: none;
-    padding: 15px 46px;
-    font-size: 20px;
-    font-weight: 500;
-    border-radius: 42% 58% 52% 48% / 54% 46% 54% 46%;
+    padding: 13px 34px;
+    font-size: 16px;
+    font-weight: 600;
+    border-radius: 999px;
     display: inline-flex;
     align-items: center;
     gap: 10px;
-    box-shadow: 0 8px 20px rgba(236, 112, 71, 0.28);
-    transition: transform 0.2s, border-radius 0.3s;
+    box-shadow: 0 6px 18px rgba(236, 112, 71, 0.25);
+    transition: transform 0.15s ease, opacity 0.15s ease;
+  }
+  .blob-play-btn:hover {
+    transform: translateY(-1px);
+    opacity: 0.92;
   }
   .blob-play-btn:hover {
     transform: scale(1.04);
