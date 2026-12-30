@@ -3624,5 +3624,33 @@ document.getElementById('logout-btn')?.addEventListener('click', (e) => {
     window.logoutUser();
 });
 </script>
+    <script>
+// 1. При любом выходе из аккаунта — мгновенно уводим на страницу login/
+if (window.meloraSb) {
+    window.meloraSb.auth.onAuthStateChange((event, session) => {
+        if (event === 'SIGNED_OUT' || !session) {
+            window.location.replace('login/');
+        }
+    });
+}
+
+// 2. Переопределяем кнопку "Выйти", чтобы она сразу редиректила
+window.logoutUser = async function() {
+    if (window.meloraSb) {
+        await window.meloraSb.auth.signOut();
+    }
+    window.location.replace('login/');
+};
+
+const logoutBtnEl = document.getElementById('logout-btn');
+if (logoutBtnEl) {
+    const cleanLogout = logoutBtnEl.cloneNode(true);
+    logoutBtnEl.parentNode.replaceChild(cleanLogout, logoutBtnEl);
+    cleanLogout.addEventListener('click', (e) => {
+        e.preventDefault();
+        window.logoutUser();
+    });
+}
+</script>
 </body>
 </html>
