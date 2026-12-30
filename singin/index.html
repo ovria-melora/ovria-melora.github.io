@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Melora — Регистрация</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://w3.org' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23f3ebdf'/%3E%3Ctext x='32' y='47' font-family='Georgia,serif' font-size='44' font-style='italic' font-weight='700' text-anchor='middle' fill='%23ec7047'%3EM%3C/text%3E%3C/svg%3E">
+<script>
+  document.write('<scr' + 'ipt src="https://cdn.' + 'jsdelivr.net/npm/@supabase/supabase-js@2"></scr' + 'ipt>');
+</script>
+<style>
+@import url('https://googleapis.com');
+
+:root {
+    --bg: #f3ebdf;
+    --card: #fbf8f3;
+    --black: #171613;
+    --orange: #ec7047;
+    --gray: #898176;
+    --line: #b5aa9a;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+    background: var(--bg);
+    color: var(--black);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+}
+
+.logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 36px;
+    font-weight: 700;
+    letter-spacing: -1.5px;
+    margin-bottom: 34px;
+}
+
+.logo-mark {
+    color: var(--orange);
+    font-size: 48px;
+    font-weight: 400;
+    font-style: italic;
+    line-height: 1;
+}
+
+.auth-card {
+    background: var(--card);
+    border: 1px solid #dfd7ca;
+    border-radius: 12px;
+    padding: 26px;
+    width: 100%;
+    max-width: 360px;
+    box-shadow: 0 12px 32px rgba(23, 22, 19, 0.05);
+}
+
+.tabs {
+    display: flex;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 99px;
+    padding: 4px;
+    margin-bottom: 20px;
+}
+
+.tabs button, .tabs a {
+    flex: 1;
+    text-align: center;
+    text-decoration: none;
+    padding: 8px;
+    border-radius: 99px;
+    border: none;
+    background: transparent;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--gray);
+    cursor: pointer;
+}
+
+.tabs .active {
+    background: var(--orange);
+    color: #fff;
+}
+
+form {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+input {
+    width: 100%;
+    padding: 11px 14px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: #fff;
+    font: inherit;
+    font-size: 14px;
+    color: var(--black);
+    outline: none;
+}
+
+input:focus { border-color: var(--orange); }
+
+.submit-btn {
+    margin-top: 6px;
+    padding: 12px;
+    border: none;
+    border-radius: 99px;
+    background: var(--orange);
+    color: #fff;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity 0.15s;
+}
+
+.submit-btn:hover { opacity: 0.92; }
+
+.error-msg {
+    color: #d93025;
+    font-size: 13px;
+    display: none;
+}
+
+.copyright {
+    position: fixed;
+    left: 22px;
+    bottom: 18px;
+    font-size: 13px;
+    color: #5c564e;
+}
+</style>
+</head>
+<body>
+
+<div class="logo">
+    <span class="logo-mark">M</span>
+    melora
+</div>
+
+<div class="auth-card">
+    <div class="tabs">
+        <a href="../login/">Вход</a>
+        <button type="button" class="active">Регистрация</button>
+    </div>
+
+    <form id="regForm">
+        <input type="text" id="username" placeholder="Ваш никнейм" required>
+        <input type="email" id="email" placeholder="Email" required>
+        <input type="password" id="password" placeholder="Пароль (от 6 символов)" minlength="6" required>
+        <p class="error-msg" id="errBox"></p>
+        <button type="submit" class="submit-btn" id="submitBtn">Создать аккаунт</button>
+    </form>
+</div>
+
+<div class="copyright">© Ovria 2026 - 2027</div>
+
+<script>
+const sbUrl = 'https://xawcangbxxwldtocmjxa.' + 'supabase.co';
+const sbKey = 'sb_publishable_N_3Up63N3NrhdJ-F5Cly8g_LYUU-Lfo';
+const sb = window.supabase.createClient(sbUrl, sbKey);
+
+sb.auth.getSession().then(({ data: { session } }) => {
+    if (session) window.location.replace('../');
+});
+
+document.getElementById('regForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const username = document.getElementById('username').value.trim();
+    const email = document.getElementById('email').value.trim();
+    const password = document.getElementById('password').value;
+    const errBox = document.getElementById('errBox');
+    const btn = document.getElementById('submitBtn');
+
+    errBox.style.display = 'none';
+    btn.disabled = true;
+
+    const { error } = await sb.auth.signUp({
+        email,
+        password,
+        options: { data: { username: username || email.split('@')[0] } }
+    });
+    btn.disabled = false;
+
+    if (error) {
+        errBox.textContent = error.message;
+        errBox.style.display = 'block';
+    } else {
+        window.location.replace('../');
+    }
+});
+</script>
+</body>
+</html>
