@@ -1302,6 +1302,22 @@ main {
     <script>
   document.write('<scr' + 'ipt src="https://cdn.' + 'jsdelivr.net/npm/@supabase/supabase-js@2"></scr' + 'ipt>');
 </script>
+    <script>
+  document.write('<scr' + 'ipt src="https://cdn.' + 'jsdelivr.net/npm/@supabase/supabase-js@2"></scr' + 'ipt>');
+</script>
+
+<script>
+(async function guardMelora() {
+    const sbUrl = 'https://xawcangbxxwldtocmjxa.' + 'supabase.co';
+    const sbKey = 'sb_publishable_N_3Up63N3NrhdJ-F5Cly8g_LYUU-Lfo';
+    window.meloraSb = window.meloraSb || window.supabase.createClient(sbUrl, sbKey);
+
+    const { data: { session } } = await window.meloraSb.auth.getSession();
+    if (!session) {
+        window.location.replace('login/');
+    }
+})();
+</script>
 </head>
 
 <body>
