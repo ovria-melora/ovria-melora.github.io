@@ -3316,15 +3316,14 @@ document.addEventListener('DOMContentLoaded', () => {
     mainEl.insertBefore(albumView, mainEl.firstChild);
 
     // 2. Открытие страницы конкретного альбома
-    window.openAlbumPage = async (albumName, artistName) => {
-        const all = window.meloraTracks || [];
+        window.openAlbumPage = async (albumName, artistName) => {
+        const all = (typeof meloraTracks !== 'undefined') ? meloraTracks : (window.meloraTracks || []);
         const tracks = all
-            .filter(t => t.album === albumName && t.artist_folder === artistName)
+            .filter(t => (t.album || '').trim() === albumName && t.artist_folder === artistName)
             .sort((a, b) => (a.track_number ?? 999) - (b.track_number ?? 999));
 
         if (!tracks.length) return;
 
-        // Прячем остальные разделы
         const searchView = document.getElementById('melora-search-view');
         if (searchView) searchView.style.display = 'none';
         Array.from(mainEl.children).forEach(ch => {
