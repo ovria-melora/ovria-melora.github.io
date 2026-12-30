@@ -2899,5 +2899,299 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 });
 </script>
+    <!-- Модальное окно добавления в плейлист (+) -->
+<div id="pl-picker-modal" style="display:none; position:fixed; inset:0; background:rgba(23,22,19,0.5); backdrop-filter:blur(4px); align-items:center; justify-content:center; z-index:9999;">
+  <div style="background:#fbf8f3; border:1px solid #aaa092; border-radius:14px; padding:24px; width:100%; max-width:340px; position:relative;">
+    <button type="button" onclick="document.getElementById('pl-picker-modal').style.display='none'" style="position:absolute; top:12px; right:14px; background:none; border:none; color:#898176; font-size:18px; cursor:pointer;">✕</button>
+    <h3 style="font-family:'Playfair Display',serif; font-size:22px; margin-bottom:14px;">Добавить в плейлист</h3>
+    <div id="pl-picker-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+  </div>
+</div>
+
+<script>
+(function initMeloraPlaylists() {
+    const sb = window.meloraSb;
+    const API = 'https://melora-api.' + 'fxtun.ru';
+    if (!sb) return;
+
+    let likedPlId = null;
+    let likedIds = new Set();
+
+    // 1. Создаём чистый контейнер вкладки внутри <main> (удаляя старые дубли, если остались)
+    document.querySelectorAll('#playlistsTab, #melora-playlists-view').forEach(el => el.remove());
+    const mainEl = document.querySelector('main');
+    const plTab = document.createElement('div');
+    plTab.id = 'playlistsTab';
+    plTab.style.cssText = 'display:none; padding-top:28px;';
+    plTab.innerHTML = `
+        <div id="plListView">
+            <div class="section-heading">
+                <h2>Мои плейлисты</h2>
+                <span class="heading-line"></span>
+                <button class="see-all" id="createPlBtn" style="color:var(--orange); font-weight:600; font-size:14px;">+ Создать плейлист</button>
+            </div>
+            <div class="albums" id="playlistsGrid"></div>
+        </div>
+        <div id="plDetailsView" style="display:none;">
+            <div class="section-heading">
+                <h2 id="plOpenedTitle">Плейлист</h2>
+                <span class="heading-line"></span>
+                <button class="see-all" id="backToPlBtn">← Все плейлисты</button>
+            </div>
+            <div id="plTracksList"></div>
+        </div>
+    `;
+    mainEl.insertBefore(plTab, mainEl.firstChild);
+
+    // 2. Получаем текущий играющий трек из твоего родного плеера
+    function getActiveTrack() {
+        if (typeof meloraTracks !== 'undefined' && typeof currentTrackIndex !== 'undefined' && currentTrackIndex >= 0) {
+            return meloraTracks[currentTrackIndex];
+        }
+        return null;
+    }
+
+    // 3. Автоматический плейлист «Любимые треки»
+    async function getOrCreateLikedPlaylist(userId) {
+        if (likedPlId) return likedPlId;
+        const { data, error } = await sb.from('playlists').select('id').eq('user_id', userId).eq('name', 'Любимые треки');
+        if (error) { console.error(error); return null; }
+
+        if (data && data.length) {
+            likedPlId = data[0].id;
+        } else {
+            const { data: created } = await sb.from('playlists').insert({ user_id: userId, name: 'Любимые треки' }).select('id');
+            if (created && created.length) likedPlId = created[0].id;
+        }
+
+        if (likedPlId) {
+            const { data: rows } = await sb.from('playlist_tracks').select('track_file').eq('playlist_id', likedPlId);
+            likedIds = new Set((rows || []).map(r => String(r.track_file)));
+            updateHeartColor();
+        }
+        return likedPlId;
+    }
+
+    function updateHeartColor() {
+        const heart = document.querySelector('.player-tools .heart');
+        if (!heart) return;
+        const t = getActiveTrack();
+        const liked = t && likedIds.has(String(t.id));
+        heart.style.color = liked ? 'var(--orange)' : 'var(--gray)';
+    }
+
+    // 4. Отрисовка списка плейлистов
+    async function renderPlaylists() {
+        const grid = document.getElementById('playlistsGrid');
+        const { data: { user } } = await sb.auth.getUser();
+        if (!user) {
+            grid.innerHTML = '<p style="color:var(--gray); grid-column:1/-1;">Войдите в аккаунт в правом верхнем углу, чтобы открылись «Любимые треки» и ваши плейлисты.</p>';
+            return;
+        }
+
+        await getOrCreateLikedPlaylist(user.id);
+        const { data: pls } = await sb.from('playlists').select('*').order('created_at', { ascending: true });
+        const list = (pls || []).sort((a, b) => (a.name === 'Любимые треки' ? -1 : b.name === 'Любимые треки' ? 1 : 0));
+
+        grid.innerHTML = list.map(pl => {
+            const isLiked = pl.name === 'Любимые треки';
+            const boxStyle = isLiked
+                ? 'background:var(--orange); color:#fff; border-color:var(--orange);'
+                : 'background:#e7decb; color:var(--orange); border-color:var(--line);';
+            return `
+                <article class="album" data-pl-id="${pl.id}" data-pl-name="${pl.name.replace(/"/g, '&quot;')}">
+                    <div style="width:100%; aspect-ratio:1; border:1px solid; display:grid; place-items:center; margin-bottom:9px; font-family:'Playfair Display',serif; font-size:44px; ${boxStyle}">${isLiked ? '♥' : 'M'}</div>
+                    <h3>${pl.name}</h3>
+                    <p>${isLiked ? 'Системный плейлист' : 'Плейлист'}</p>
+                </article>
+            `;
+        }).join('');
+
+        grid.querySelectorAll('.album').forEach(card => {
+            card.onclick = () => openSinglePlaylist(card.dataset.plId, card.dataset.plName);
+        });
+    }
+
+    async function openSinglePlaylist(plId, plName) {
+        document.getElementById('plListView').style.display = 'none';
+        document.getElementById('plDetailsView').style.display = 'block';
+        document.getElementById('plOpenedTitle').textContent = plName;
+
+        const list = document.getElementById('plTracksList');
+        list.innerHTML = '<p style="color:var(--gray);">Загружаем треки...</p>';
+
+        const { data } = await sb.from('playlist_tracks').select('*').eq('playlist_id', plId).order('created_at', { ascending: false });
+        if (!data || !data.length) {
+            list.innerHTML = '<p style="color:var(--gray);">В этом плейлисте пока пусто.</p>';
+            return;
+        }
+
+        list.innerHTML = data.map(t => `
+            <div class="pl-row" data-tid="${t.track_file}" data-title="${t.track_title.replace(/"/g, '&quot;')}" data-artist="${t.track_artist.replace(/"/g, '&quot;')}"
+                 style="display:flex; justify-content:space-between; align-items:center; padding:12px 14px; border-bottom:1px solid var(--line); cursor:pointer;">
+                <div style="display:flex; align-items:center; gap:12px;">
+                    <img src="${API}/tracks/${t.track_file}/cover" style="width:44px; height:44px; object-fit:cover; border-radius:4px;" alt="">
+                    <div>
+                        <div style="font-weight:600; font-size:15px;">${t.track_title}</div>
+                        <div style="color:var(--gray); font-size:12px;">${t.track_artist}</div>
+                    </div>
+                </div>
+                <button class="see-all del-btn" data-row-id="${t.id}">Удалить</button>
+            </div>
+        `).join('');
+
+        list.querySelectorAll('.pl-row').forEach(row => {
+            row.onclick = () => {
+                if (typeof playTrack === 'function') {
+                    playTrack({ id: row.dataset.tid, title: row.dataset.title, artist: row.dataset.artist });
+                }
+            };
+            row.querySelector('.del-btn').onclick = async (e) => {
+                e.stopPropagation();
+                await sb.from('playlist_tracks').delete().eq('id', e.target.dataset.rowId);
+                if (String(plId) === String(likedPlId)) {
+                    likedIds.delete(String(row.dataset.tid));
+                    updateHeartColor();
+                }
+                openSinglePlaylist(plId, plName);
+            };
+        });
+    }
+
+    document.getElementById('backToPlBtn').onclick = () => {
+        document.getElementById('plDetailsView').style.display = 'none';
+        document.getElementById('plListView').style.display = 'block';
+    };
+
+    document.getElementById('createPlBtn').onclick = async () => {
+        const { data: { user } } = await sb.auth.getUser();
+        if (!user) return document.getElementById('open-auth-btn')?.click();
+        const name = prompt('Название нового плейлиста:');
+        if (!name || !name.trim()) return;
+        await sb.from('playlists').insert({ user_id: user.id, name: name.trim() });
+        if (typeof notify === 'function') notify('Плейлист создан');
+        renderPlaylists();
+    };
+
+    // 5. Навигация: кнопка «Плейлисты» в шапке
+    document.querySelectorAll('header nav button').forEach(btn => {
+        const label = btn.textContent.trim();
+        if (label === 'Плейлисты') {
+            const cleanBtn = btn.cloneNode(true);
+            btn.parentNode.replaceChild(cleanBtn, btn);
+            cleanBtn.onclick = (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                document.querySelectorAll('header nav button').forEach(b => b.classList.remove('active'));
+                cleanBtn.classList.add('active');
+
+                const searchView = document.getElementById('melora-search-view');
+                if (searchView) searchView.style.display = 'none';
+
+                Array.from(mainEl.children).forEach(ch => {
+                    if (ch.id !== 'playlistsTab' && ch.tagName !== 'SCRIPT') ch.style.display = 'none';
+                });
+
+                plTab.style.display = 'block';
+                document.getElementById('plDetailsView').style.display = 'none';
+                document.getElementById('plListView').style.display = 'block';
+                renderPlaylists();
+            };
+        } else {
+            btn.addEventListener('click', () => {
+                plTab.style.display = 'none';
+                if (label === 'Обзор') {
+                    Array.from(mainEl.children).forEach(ch => {
+                        if (ch.id !== 'playlistsTab' && ch.tagName !== 'SCRIPT') ch.style.display = '';
+                    });
+                }
+            });
+        }
+    });
+
+    // 6. Сердечко ♥ (в «Любимые треки») и кнопка «+» (в любой плейлист) в нижнем плеере
+    const oldHeart = document.querySelector('.player-tools .heart');
+    if (oldHeart) {
+        const heartBtn = oldHeart.cloneNode(true);
+        heartBtn.style.color = 'var(--gray)';
+        oldHeart.parentNode.replaceChild(heartBtn, oldHeart);
+
+        // Кнопка "+" рядом с сердечком для добавления в пользовательские плейлисты
+        const plusBtn = document.createElement('button');
+        plusBtn.textContent = '+';
+        plusBtn.title = 'Добавить в плейлист';
+        plusBtn.style.cssText = 'border:none; background:transparent; font-size:24px; color:var(--gray); cursor:pointer;';
+        heartBtn.parentNode.insertBefore(plusBtn, heartBtn);
+
+        plusBtn.onclick = async () => {
+            const t = getActiveTrack();
+            if (!t) return typeof notify === 'function' && notify('Сначала включите трек');
+            const { data: { user } } = await sb.auth.getUser();
+            if (!user) return document.getElementById('open-auth-btn')?.click();
+
+            await getOrCreateLikedPlaylist(user.id);
+            const { data: pls } = await sb.from('playlists').select('*').order('created_at', { ascending: true });
+            const modal = document.getElementById('pl-picker-modal');
+            const list = document.getElementById('pl-picker-list');
+            modal.style.display = 'flex';
+
+            list.innerHTML = (pls || []).map(pl => `<button data-id="${pl.id}" data-name="${pl.name.replace(/"/g, '&quot;')}" style="text-align:left; padding:10px 14px; border-radius:8px; border:1px solid #aaa092; background:#fff; cursor:pointer; font-weight:500;">+ ${pl.name}</button>`).join('');
+
+            list.querySelectorAll('button').forEach(b => {
+                b.onclick = async () => {
+                    await sb.from('playlist_tracks').insert({
+                        playlist_id: b.dataset.id,
+                        user_id: user.id,
+                        track_title: t.title,
+                        track_artist: t.artist,
+                        track_file: String(t.id)
+                    });
+                    if (String(b.dataset.id) === String(likedPlId)) {
+                        likedIds.add(String(t.id));
+                        updateHeartColor();
+                    }
+                    modal.style.display = 'none';
+                    if (typeof notify === 'function') notify(`Добавлено в «${b.dataset.name}»`);
+                };
+            });
+        };
+
+        heartBtn.onclick = async () => {
+            const t = getActiveTrack();
+            if (!t) return typeof notify === 'function' && notify('Сначала включите трек');
+            const { data: { user } } = await sb.auth.getUser();
+            if (!user) return document.getElementById('open-auth-btn')?.click();
+
+            const plId = await getOrCreateLikedPlaylist(user.id);
+            if (!plId) return typeof notify === 'function' && notify('Выполните GRANT в SQL Editor Supabase');
+
+            const tid = String(t.id);
+            if (likedIds.has(tid)) {
+                await sb.from('playlist_tracks').delete().eq('playlist_id', plId).eq('track_file', tid);
+                likedIds.delete(tid);
+                if (typeof notify === 'function') notify('Убрано из «Любимых треков»');
+            } else {
+                await sb.from('playlist_tracks').insert({
+                    playlist_id: plId,
+                    user_id: user.id,
+                    track_title: t.title,
+                    track_artist: t.artist,
+                    track_file: tid
+                });
+                likedIds.add(tid);
+                if (typeof notify === 'function') notify('Добавлено в «Любимые треки» ♥');
+            }
+            updateHeartColor();
+            if (plTab.style.display !== 'none') renderPlaylists();
+        };
+    }
+
+    if (typeof audio !== 'undefined') audio.addEventListener('loadstart', updateHeartColor);
+    sb.auth.onAuthStateChange((ev, sess) => {
+        if (sess?.user) getOrCreateLikedPlaylist(sess.user.id);
+        else { likedPlId = null; likedIds.clear(); updateHeartColor(); }
+    });
+})();
+</script>
 </body>
 </html>
