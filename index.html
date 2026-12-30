@@ -3561,5 +3561,103 @@ setTimeout(() => {
     });
 }, 1200);
 </script>
+    <style>
+  #meloraAlbumView {
+    position: fixed !important;
+    top: 68px;
+    left: 0;
+    right: 0;
+    bottom: 78px;
+    background: var(--bg);
+    padding: 32px 3% 48px;
+    overflow-y: auto;
+    z-index: 15;
+    transform-origin: center 35%;
+    animation: winMetroOpen 0.36s cubic-bezier(0.1, 0.9, 0.2, 1) forwards;
+  }
+  #meloraAlbumView.closing {
+    animation: winMetroClose 0.24s cubic-bezier(0.4, 0, 1, 1) forwards;
+  }
+  @keyframes winMetroOpen {
+    0% { opacity: 0; transform: scale(0.93) translateY(22px); }
+    100% { opacity: 1; transform: scale(1) translateY(0); }
+  }
+  @keyframes winMetroClose {
+    0% { opacity: 1; transform: scale(1) translateY(0); }
+    100% { opacity: 0; transform: scale(0.95) translateY(16px); }
+  }
+</style>
+
+<script>
+// Перенаправляем твою родную openAlbumView на новую страницу альбома с анимацией
+window.openAlbumView = function(albumObj) {
+    if (!albumObj) return;
+    const artistFolder = albumObj.tracks?.[0]?.artist_folder || albumObj.artist;
+    if (typeof window.openAlbumPage === 'function') {
+        window.openAlbumPage(albumObj.title, artistFolder);
+    }
+};
+
+// Делаем плавное закрытие в стиле Windows 8/10
+const origCloseAlbum = window.closeAlbumPage;
+window.closeAlbumPage = function() {
+    const view = document.getElementById('meloraAlbumView');
+    if (!view || view.style.display === 'none') return;
+    view.classList.add('closing');
+    setTimeout(() => {
+        view.style.display = 'none';
+        view.classList.remove('closing');
+    }, 230);
+};
+</script>
+    <style>
+  #meloraAlbumView {
+    position: fixed !important;
+    top: 68px;
+    left: 0;
+    right: 0;
+    bottom: 78px;
+    background: var(--bg);
+    padding: 32px 3% 48px;
+    overflow-y: auto;
+    z-index: 15;
+    transform-origin: center 35%;
+    animation: winMetroOpen 0.36s cubic-bezier(0.1, 0.9, 0.2, 1) forwards;
+  }
+  #meloraAlbumView.closing {
+    animation: winMetroClose 0.24s cubic-bezier(0.4, 0, 1, 1) forwards;
+  }
+  @keyframes winMetroOpen {
+    0% { opacity: 0; transform: scale(0.93) translateY(22px); }
+    100% { opacity: 1; transform: scale(1) translateY(0); }
+  }
+  @keyframes winMetroClose {
+    0% { opacity: 1; transform: scale(1) translateY(0); }
+    100% { opacity: 0; transform: scale(0.95) translateY(16px); }
+  }
+</style>
+
+<script>
+// Перенаправляем твою родную openAlbumView на новую страницу альбома с анимацией
+window.openAlbumView = function(albumObj) {
+    if (!albumObj) return;
+    const artistFolder = albumObj.tracks?.[0]?.artist_folder || albumObj.artist;
+    if (typeof window.openAlbumPage === 'function') {
+        window.openAlbumPage(albumObj.title, artistFolder);
+    }
+};
+
+// Делаем плавное закрытие в стиле Windows 8/10
+const origCloseAlbum = window.closeAlbumPage;
+window.closeAlbumPage = function() {
+    const view = document.getElementById('meloraAlbumView');
+    if (!view || view.style.display === 'none') return;
+    view.classList.add('closing');
+    setTimeout(() => {
+        view.style.display = 'none';
+        view.classList.remove('closing');
+    }, 230);
+};
+</script>
 </body>
 </html>
