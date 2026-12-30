@@ -2525,5 +2525,105 @@ if ('mediaSession' in navigator) {
     });
 })();
 </script>
+    <!-- Окно входа и регистрации -->
+<div id="auth-modal" style="display:none; position:fixed; inset:0; background:rgba(23,22,19,0.5); backdrop-filter:blur(4px); align-items:center; justify-content:center; z-index:9999; font-family:sans-serif;">
+  <div style="background:#fbf8f3; border:1px solid #aaa092; border-radius:14px; padding:28px; width:100%; max-width:360px; color:#171613; position:relative; box-shadow:0 16px 40px rgba(0,0,0,0.18);">
+    <button type="button" onclick="closeAuthModal()" style="position:absolute; top:14px; right:16px; background:none; border:none; color:#898176; font-size:20px; cursor:pointer;">✕</button>
+    
+    <div style="display:flex; gap:6px; margin-bottom:18px; background:#f3ebdf; padding:4px; border-radius:99px; border:1px solid #aaa092;">
+      <button type="button" id="tab-login" onclick="switchAuthTab('login')" style="flex:1; padding:8px; border-radius:99px; border:none; background:#ec7047; color:#fff; font-weight:600; cursor:pointer;">Вход</button>
+      <button type="button" id="tab-register" onclick="switchAuthTab('register')" style="flex:1; padding:8px; border-radius:99px; border:none; background:transparent; color:#898176; font-weight:600; cursor:pointer;">Регистрация</button>
+    </div>
+
+    <form id="auth-form" onsubmit="handleAuthSubmit(event)" style="display:flex; flex-direction:column; gap:12px;">
+      <input id="auth-username" type="text" placeholder="Ваш никнейм" style="display:none; padding:10px 14px; border-radius:8px; border:1px solid #aaa092; background:#fff; color:#171613; outline:none;">
+      <input id="auth-email" type="email" placeholder="Email" required style="padding:10px 14px; border-radius:8px; border:1px solid #aaa092; background:#fff; color:#171613; outline:none;">
+      <input id="auth-password" type="password" placeholder="Пароль (от 6 символов)" minlength="6" required style="padding:10px 14px; border-radius:8px; border:1px solid #aaa092; background:#fff; color:#171613; outline:none;">
+      <p id="auth-error" style="display:none; color:#d93025; font-size:13px; margin:0;"></p>
+      <button id="auth-submit-btn" type="submit" style="margin-top:4px; padding:11px; border-radius:99px; border:none; background:#ec7047; color:#fff; font-weight:600; cursor:pointer;">Войти в аккаунт</button>
+    </form>
+  </div>
+</div>
+
+<script>
+(function initMeloraAuth() {
+    const sbUrl = 'https://xawcangbxxwldtocmjxa.' + 'supabase.co';
+    const sbKey = 'sb_publishable_N_3Up63N3NrhdJ-F5Cly8g_LYUU-Lfo';
+    window.meloraSb = window.meloraSb || window.supabase.createClient(sbUrl, sbKey, {
+        auth: { persistSession: true, storageKey: 'melora-session' }
+    });
+
+    const authModal = document.getElementById('auth-modal');
+    const openBtn = document.getElementById('open-auth-btn');
+
+    if (openBtn && authModal) {
+        openBtn.onclick = (e) => {
+            e.preventDefault();
+            authModal.style.setProperty('display', 'flex', 'important');
+        };
+    }
+
+    let authMode = 'login';
+    window.switchAuthTab = (mode) => {
+        authMode = mode;
+        const isReg = mode === 'register';
+        const userField = document.getElementById('auth-username');
+        userField.style.display = isReg ? 'block' : 'none';
+        userField.required = isReg;
+        document.getElementById('auth-submit-btn').textContent = isReg ? 'Создать аккаунт' : 'Войти в аккаунт';
+        document.getElementById('tab-login').style.background = isReg ? 'transparent' : '#ec7047';
+        document.getElementById('tab-login').style.color = isReg ? '#898176' : '#fff';
+        document.getElementById('tab-register').style.background = isReg ? '#ec7047' : 'transparent';
+        document.getElementById('tab-register').style.color = isReg ? '#fff' : '#898176';
+    };
+
+    window.closeAuthModal = () => {
+        authModal.style.setProperty('display', 'none', 'important');
+    };
+
+    window.handleAuthSubmit = async (e) => {
+        e.preventDefault();
+        const email = document.getElementById('auth-email').value.trim();
+        const password = document.getElementById('auth-password').value;
+        const username = document.getElementById('auth-username').value.trim();
+        const errBox = document.getElementById('auth-error');
+        errBox.style.display = 'none';
+
+        const res = authMode === 'register'
+            ? await window.meloraSb.auth.signUp({
+                email, password,
+                options: { data: { username: username || email.split('@')[0] } }
+              })
+            : await window.meloraSb.auth.signInWithPassword({ email, password });
+
+        if (res.error) {
+            errBox.textContent = res.error.message;
+            errBox.style.display = 'block';
+        } else {
+            window.closeAuthModal();
+            document.getElementById('auth-form').reset();
+        }
+    };
+
+    window.logoutUser = async () => {
+        await window.meloraSb.auth.signOut();
+    };
+
+    window.meloraSb.auth.onAuthStateChange((event, session) => {
+        const greeting = document.getElementById('user-greeting');
+        const logoutBtn = document.getElementById('logout-btn');
+        if (session?.user && event !== 'SIGNED_OUT') {
+            const name = session.user.user_metadata?.username || session.user.email.split('@')[0];
+            if (greeting) { greeting.textContent = `Привет, ${name}`; greeting.style.display = 'inline'; }
+            if (openBtn) openBtn.style.display = 'none';
+            if (logoutBtn) logoutBtn.style.display = 'inline-block';
+        } else {
+            if (greeting) greeting.style.display = 'none';
+            if (openBtn) openBtn.style.display = 'inline-block';
+            if (logoutBtn) logoutBtn.style.display = 'none';
+        }
+    });
+})();
+</script>
 </body>
 </html>
