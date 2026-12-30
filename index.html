@@ -3504,6 +3504,61 @@ document.addEventListener('DOMContentLoaded', () => {
         observer.observe(grid, { childList: true });
     }
 })();
+    <script>
+setTimeout(() => {
+    const list = (typeof meloraTracks !== 'undefined') ? meloraTracks : (window.meloraTracks || []);
+    console.log('Треки с сервера:', list);
+    
+    const grid = document.getElementById('meloraTracks');
+    if (!grid || !list.length) return;
 
+    const API = 'https://melora-api.' + 'fxtun.ru';
+    grid.innerHTML = '';
+    const seen = new Set();
+
+    list.forEach(t => {
+        const alb = (t.album || '').trim();
+        if (alb) {
+            const key = `${t.artist_folder}::${alb}`;
+            if (seen.has(key)) return;
+            seen.add(key);
+
+            const albTracks = list
+                .filter(x => (x.album || '').trim() === alb && x.artist_folder === t.artist_folder)
+                .sort((a, b) => (a.track_number ?? 999) - (b.track_number ?? 999));
+            const first = albTracks[0] || t;
+
+            const card = document.createElement('article');
+            card.className = 'album';
+            card.innerHTML = `
+                <img src="${API}/tracks/${first.id}/cover" alt="${alb}">
+                <div class="track-title-row">
+                    <h3>${alb}</h3>
+                    <span class="age-mark" style="background:var(--orange); color:#fff;">Альбом</span>
+                </div>
+                <p>${t.artist}</p>
+            `;
+            card.onclick = (e) => {
+                e.stopPropagation();
+                window.openAlbumPage(alb, t.artist_folder);
+            };
+            grid.appendChild(card);
+        } else {
+            const card = document.createElement('article');
+            card.className = 'album';
+            card.innerHTML = `
+                <img src="${API}/tracks/${t.id}/cover" alt="${t.title}">
+                <div class="track-title-row">
+                    <h3>${t.title}</h3>
+                    ${t.age_restricted ? '<span class="age-mark">18+</span>' : ''}
+                </div>
+                <p>${t.artist}</p>
+            `;
+            card.onclick = () => { if (typeof playTrack === 'function') playTrack(t); };
+            grid.appendChild(card);
+        }
+    });
+}, 1200);
+</script>
 </body>
 </html>
