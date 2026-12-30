@@ -3611,5 +3611,18 @@ window.closeAlbumPage = function() {
     }, 230);
 };
 </script>
+    <script>
+window.logoutUser = async function() {
+    if (window.meloraSb) {
+        await window.meloraSb.auth.signOut();
+    }
+    window.location.replace('login/');
+};
+
+document.getElementById('logout-btn')?.addEventListener('click', (e) => {
+    e.preventDefault();
+    window.logoutUser();
+});
+</script>
 </body>
 </html>
