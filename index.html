@@ -1306,12 +1306,6 @@ main {
 
 <body>
 
-<div id="melora-auth-bar" style="position:fixed; top:18px; right:65px; z-index:9000; display:flex; gap:10px; align-items:center; font-family:sans-serif;">
-  <span id="user-greeting" style="display:none; color:#1a1a1a; font-weight:600; font-size:14px;"></span>
-  <button id="open-auth-btn" type="button" onclick="openAuthModal()" style="padding:7px 16px; border-radius:8px; border:none; background:#e85d2a; color:#fff; cursor:pointer; font-weight:600; font-size:13px;">Войти</button>
-  <button id="logout-btn" type="button" onclick="logoutUser()" style="display:none; padding:7px 12px; border-radius:8px; border:1px solid #ccc; background:#fbf8f3; color:#333; cursor:pointer; font-size:13px;">Выйти</button>
-</div>
-
 <header>
     <div class="logo">
         <span class="logo-mark">M</span>
@@ -1324,6 +1318,14 @@ main {
         <button onclick="openPlaylistsTab()">Плейлисты</button>
         <div id="melora-auth-bar" style="display:inline-flex; gap:10px; align-items:center; margin-left:auto;">
     </nav>
+
+    <div id="melora-auth-bar" style="margin-left:auto; display:flex; gap:12px; align-items:center;">
+        <span id="user-greeting" style="display:none; color:var(--black); font-weight:600; font-size:14px;"></span>
+        <button id="open-auth-btn" type="button" onclick="openAuthModal()" style="padding:8px 18px; border-radius:8px; border:none; background:var(--orange); color:#fff; cursor:pointer; font-weight:600; font-size:13px;">Войти</button>
+        <button id="logout-btn" type="button" onclick="logoutUser()" style="display:none; padding:7px 14px; border-radius:8px; border:1px solid var(--line); background:transparent; color:var(--black); cursor:pointer; font-size:13px;">Выйти</button>
+    </div>
+</header>
+
 
     <button class="account"></button>
 </header>
