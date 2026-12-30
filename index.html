@@ -3188,5 +3188,323 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 })();
 </script>
+    <style>
+  .album-view-wrap {
+    padding: 32px 0 40px;
+    animation: fadeAlbum 0.25s ease;
+  }
+  @keyframes fadeAlbum { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+  .album-header-box {
+    display: flex;
+    align-items: center;
+    gap: 28px;
+    margin-bottom: 34px;
+  }
+  .album-header-cover {
+    width: 195px;
+    height: 195px;
+    object-fit: cover;
+    flex-shrink: 0;
+    box-shadow: 0 12px 28px rgba(23, 22, 19, 0.14);
+  }
+  .album-header-meta h1 {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-size: clamp(34px, 4.5vw, 56px);
+    font-weight: 600;
+    line-height: 1;
+    color: var(--black);
+  }
+  .album-header-meta h1 span {
+    color: var(--gray);
+    font-weight: 400;
+  }
+  .album-header-sub {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-size: 18px;
+    color: var(--gray);
+    margin: 8px 0 22px;
+  }
+  .blob-play-btn {
+    background: var(--orange);
+    color: #fff;
+    border: none;
+    padding: 15px 46px;
+    font-size: 20px;
+    font-weight: 500;
+    border-radius: 42% 58% 52% 48% / 54% 46% 54% 46%;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    box-shadow: 0 8px 20px rgba(236, 112, 71, 0.28);
+    transition: transform 0.2s, border-radius 0.3s;
+  }
+  .blob-play-btn:hover {
+    transform: scale(1.04);
+    border-radius: 52% 48% 44% 56% / 46% 54% 46% 54%;
+  }
+
+  .album-track-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .album-track-item:hover {
+    background: rgba(23, 22, 19, 0.045);
+  }
+  .album-track-left {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-width: 0;
+  }
+  .album-track-left img {
+    width: 48px;
+    height: 48px;
+    object-fit: cover;
+    border-radius: 4px;
+  }
+  .album-track-title {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--black);
+  }
+  .album-track-artist {
+    font-size: 13px;
+    color: var(--gray);
+    margin-top: 2px;
+  }
+  .album-track-heart {
+    background: none;
+    border: none;
+    font-size: 22px;
+    color: var(--gray);
+    padding: 6px 10px;
+    transition: transform 0.15s, color 0.15s;
+  }
+  .album-track-heart:hover {
+    transform: scale(1.15);
+    color: var(--orange);
+  }
+  .album-track-heart.liked {
+    color: var(--orange);
+  }
+
+  @media (max-width: 650px) {
+    .album-header-box { flex-direction: column; align-items: flex-start; }
+    .album-header-cover { width: 150px; height: 150px; }
+  }
+</style>
+
+<script>
+(function initMeloraAlbums() {
+    const API = 'https://melora-api.' + 'fxtun.ru';
+    const mainEl = document.querySelector('main');
+    if (!mainEl) return;
+
+    // 1. Создаём контейнер страницы альбома внутри <main>
+    document.getElementById('meloraAlbumView')?.remove();
+    const albumView = document.createElement('div');
+    albumView.id = 'meloraAlbumView';
+    albumView.className = 'album-view-wrap';
+    albumView.style.display = 'none';
+    mainEl.insertBefore(albumView, mainEl.firstChild);
+
+    // 2. Открытие страницы конкретного альбома
+    window.openAlbumPage = async (albumName, artistName) => {
+        const all = window.meloraTracks || [];
+        const tracks = all
+            .filter(t => t.album === albumName && t.artist_folder === artistName)
+            .sort((a, b) => (a.track_number ?? 999) - (b.track_number ?? 999));
+
+        if (!tracks.length) return;
+
+        // Прячем остальные разделы
+        const searchView = document.getElementById('melora-search-view');
+        if (searchView) searchView.style.display = 'none';
+        Array.from(mainEl.children).forEach(ch => {
+            if (ch.id !== 'meloraAlbumView' && ch.tagName !== 'SCRIPT') ch.style.display = 'none';
+        });
+        document.querySelectorAll('header nav button').forEach(b => b.classList.remove('active'));
+
+        const first = tracks[0];
+        const year = first.release_date ? String(first.release_date).slice(0, 4) : '2026';
+        const coverUrl = `${API}/tracks/${first.id}/cover`;
+
+        // Проверяем лайкнутые треки текущего пользователя (если вошёл)
+        let likedSet = new Set();
+        const sb = window.meloraSb;
+        if (sb) {
+            const { data: { session } } = await sb.auth.getSession();
+            if (session?.user) {
+                const { data: pls } = await sb.from('playlists').select('id').eq('user_id', session.user.id).eq('name', 'Любимые треки');
+                if (pls && pls.length) {
+                    const { data: rows } = await sb.from('playlist_tracks').select('track_file').eq('playlist_id', pls[0].id);
+                    likedSet = new Set((rows || []).map(r => String(r.track_file)));
+                }
+            }
+        }
+
+        albumView.style.display = 'block';
+        albumView.innerHTML = `
+            <div style="margin-bottom: 18px;">
+                <button class="see-all" onclick="closeAlbumPage()">← Назад к обзору</button>
+            </div>
+
+            <div class="album-header-box">
+                <img class="album-header-cover" src="${coverUrl}" alt="${albumName}">
+                <div class="album-header-meta">
+                    <h1>${albumName} <span>• Альбом</span></h1>
+                    <div class="album-header-sub">${first.artist} • ${year}</div>
+                    <button class="blob-play-btn" id="albumPlayAllBtn">▸ Слушать</button>
+                </div>
+            </div>
+
+            <div id="albumTracklistBox">
+                ${tracks.map((t, idx) => {
+                    const isLiked = likedSet.has(String(t.id));
+                    return `
+                        <div class="album-track-item" data-idx="${idx}">
+                            <div class="album-track-left">
+                                <img src="${API}/tracks/${t.id}/cover" alt="">
+                                <div>
+                                    <div class="album-track-title">
+                                        ${t.title}
+                                        ${t.age_restricted ? '<span class="age-mark" style="margin-left:6px;">18+</span>' : ''}
+                                    </div>
+                                    <div class="album-track-artist">${t.artist}</div>
+                                </div>
+                            </div>
+                            <button class="album-track-heart ${isLiked ? 'liked' : ''}" data-tid="${t.id}" title="В «Любимые треки»">♥</button>
+                        </div>
+                    `;
+                }).join('')}
+            </div>
+        `;
+
+        // Кнопка "▸ Слушать" запускает 1-й трек альбома
+        document.getElementById('albumPlayAllBtn').onclick = () => {
+            if (typeof playTrack === 'function') playTrack(tracks[0]);
+        };
+
+        // Клик по строке трека запускает этот трек, клик по сердечку ставит/снимает лайк
+        albumView.querySelectorAll('.album-track-item').forEach(row => {
+            const trackObj = tracks[Number(row.dataset.idx)];
+            row.onclick = () => {
+                if (typeof playTrack === 'function') playTrack(trackObj);
+            };
+
+            const hBtn = row.querySelector('.album-track-heart');
+            hBtn.onclick = async (e) => {
+                e.stopPropagation();
+                if (!sb) return;
+                const { data: { session } } = await sb.auth.getSession();
+                if (!session?.user) return document.getElementById('open-auth-btn')?.click();
+
+                let { data: pls } = await sb.from('playlists').select('id').eq('user_id', session.user.id).eq('name', 'Любимые треки');
+                let plId = pls && pls.length ? pls[0].id : null;
+                if (!plId) {
+                    const { data: cr } = await sb.from('playlists').insert({ user_id: session.user.id, name: 'Любимые треки' }).select('id');
+                    plId = cr?.[0]?.id;
+                }
+                if (!plId) return;
+
+                const tid = String(trackObj.id);
+                if (hBtn.classList.contains('liked')) {
+                    await sb.from('playlist_tracks').delete().eq('playlist_id', plId).eq('track_file', tid);
+                    hBtn.classList.remove('liked');
+                    if (typeof notify === 'function') notify('Убрано из «Любимых треков»');
+                } else {
+                    await sb.from('playlist_tracks').insert({
+                        playlist_id: plId,
+                        user_id: session.user.id,
+                        track_title: trackObj.title,
+                        track_artist: trackObj.artist,
+                        track_file: tid
+                    });
+                    hBtn.classList.add('liked');
+                    if (typeof notify === 'function') notify('Добавлено в «Любимые треки» ♥');
+                }
+            };
+        });
+    };
+
+    window.closeAlbumPage = () => {
+        albumView.style.display = 'none';
+        const overviewBtn = Array.from(document.querySelectorAll('header nav button')).find(b => b.textContent.trim() === 'Обзор');
+        if (overviewBtn) overviewBtn.click();
+    };
+
+    // Прячем страницу альбома при клике на любую вкладку верхнего меню
+    document.querySelectorAll('header nav button').forEach(btn => {
+        btn.addEventListener('click', () => {
+            albumView.style.display = 'none';
+        });
+    });
+
+    // 3. Группируем треки в альбомы в блоке "Сегодня в Melora" после их загрузки
+    const grid = document.getElementById('meloraTracks');
+    if (grid) {
+        const observer = new MutationObserver(() => {
+            if (!window.meloraTracks || !window.meloraTracks.length) return;
+            if (grid.dataset.albumsGrouped === '1') return;
+
+            const hasAlbums = window.meloraTracks.some(t => t.album && t.album.trim() !== '');
+            if (!hasAlbums) return;
+            grid.dataset.albumsGrouped = '1';
+            grid.innerHTML = '';
+
+            const seenAlbums = new Set();
+            window.meloraTracks.forEach(t => {
+                const alb = (t.album || '').trim();
+                if (alb) {
+                    const key = `${t.artist_folder}::${alb}`;
+                    if (seenAlbums.has(key)) return;
+                    seenAlbums.add(key);
+
+                    // Берём 1-й трек альбома для обложки
+                    const albumTracks = window.meloraTracks
+                        .filter(x => x.album === alb && x.artist_folder === t.artist_folder)
+                        .sort((a, b) => (a.track_number ?? 999) - (b.track_number ?? 999));
+                    const coverTrack = albumTracks[0] || t;
+
+                    const card = document.createElement('article');
+                    card.className = 'album';
+                    card.innerHTML = `
+                        <img src="${API}/tracks/${coverTrack.id}/cover" alt="${alb}" loading="lazy">
+                        <div class="track-title-row">
+                            <h3>${alb}</h3>
+                            <span class="age-mark" style="background:var(--orange); color:#fff;">Альбом</span>
+                        </div>
+                        <p>${t.artist}</p>
+                    `;
+                    card.onclick = () => window.openAlbumPage(alb, t.artist_folder);
+                    grid.appendChild(card);
+                } else {
+                    const card = document.createElement('article');
+                    card.className = 'album';
+                    card.innerHTML = `
+                        <img src="${API}/tracks/${t.id}/cover" alt="${t.title}" loading="lazy">
+                        <div class="track-title-row">
+                            <h3>${t.title}</h3>
+                            ${t.age_restricted ? '<span class="age-mark">18+</span>' : ''}
+                        </div>
+                        <p>${t.artist}</p>
+                    `;
+                    card.onclick = () => { if (typeof playTrack === 'function') playTrack(t); };
+                    grid.appendChild(card);
+                }
+            });
+        });
+
+        observer.observe(grid, { childList: true });
+    }
+})();
+
 </body>
 </html>
