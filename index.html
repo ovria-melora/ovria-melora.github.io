@@ -2420,9 +2420,7 @@ if ('mediaSession' in navigator) {
     // 1. Куда стучится сайт: твой Supabase
     const sbUrl = 'https://xawcangbxxwldtocmjxa.' + 'supabase.co';
     const sbKey = 'sb_publishable_N_3Up63N3NrhdJ-F5Cly8g_LYUU-Lfo';
-    window.meloraSb = window.meloraSb || window.supabase.createClient(sbUrl, sbKey, {
-        auth: { persistSession: true, storageKey: 'melora-session' }
-    });
+    window.meloraSb = window.meloraSb || window.supabase.createClient(sbUrl, sbKey);
 
     // 2. Прячем лишние дубли и модалки при загрузке
     document.querySelectorAll('#playlistsTab, #melora-playlists-view').forEach((el, idx) => {
@@ -2983,11 +2981,8 @@ document.addEventListener('DOMContentLoaded', () => {
     // 4. Отрисовка списка плейлистов
     async function renderPlaylists() {
         const grid = document.getElementById('playlistsGrid');
-        const { data: { user } } = await sb.auth.getUser();
-        if (!user) {
-            grid.innerHTML = '<p style="color:var(--gray); grid-column:1/-1;">Войдите в аккаунт в правом верхнем углу, чтобы открылись «Любимые треки» и ваши плейлисты.</p>';
-            return;
-        }
+        const { data: { session } } = await sb.auth.getSession();
+        const user = session?.user;
 
         await getOrCreateLikedPlaylist(user.id);
         const { data: pls } = await sb.from('playlists').select('*').order('created_at', { ascending: true });
